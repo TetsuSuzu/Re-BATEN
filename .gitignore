@@ -1,0 +1,69 @@
+# ---- Secrets: API keys, passwords, tokens (never commit) ----
+.env
+.env.*
+!.env.example
+*.env
+secrets.*
+*secret*.json
+*secrets*.yaml
+*.pem
+*.key
+*.ppk
+*.p12
+*.pfx
+id_rsa*
+*.token
+.devpost*
+*devpost*token*
+
+# ---- AWS ----
+.aws/
+aws_credentials*
+aws-credentials*
+accessKeys.csv
+*_accessKeys.csv
+rootkey.csv
+*credentials*.csv
+samconfig.toml
+.sam/
+.chalice/
+cdk.out/
+.terraform/
+*.tfstate
+*.tfstate.*
+*.tfvars
+*.tfvars.json
+
+# ---- Kiro: local/secret settings only. Do NOT ignore .kiro/ itself ----
+# (specs/, hooks/, steering/ must be committed per Kiroween rules)
+.kiro/settings/*.local.json
+.kiro/settings/mcp.local.json
+.kiro/**/*secret*
+.kiro/**/*credential*
+.kiro/**/*token*
+
+# ---- Local AI assistant settings ----
+.claude/settings.local.json
+CLAUDE.local.md
+
+# ---- Python ----
+__pycache__/
+*.py[cod]
+.venv/
+venv/
+env/
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+.coverage
+htmlcov/
+dist/
+build/
+*.egg-info/
+
+# ---- Editors / OS ----
+.vscode/
+.idea/
+.DS_Store
+Thumbs.db
+desktop.ini
