@@ -1,0 +1,353 @@
+import * as THREE from "three";
+
+// ---- 画面の切り替え ----
+const screens = document.querySelectorAll(".screen");
+function show(id) {
+  screens.forEach((s) => s.classList.toggle("active", s.id === id));
+  window.scrollTo({ top: 0 });
+  // 表示されてから大きさを合わせる（非表示のままでは幅が 0 になるため）
+  requestAnimationFrame(() => {
+    pencilView.resize();
+    pencilView.render();
+  });
+}
+document.querySelectorAll("[data-go]").forEach((btn) =>
+  btn.addEventListener("click", () => show(btn.dataset.go))
+);
+
+// ---- 共通のUI部品 ----
+const loading = document.getElementById("loading");
+const toastEl = document.getElementById("toast");
+let toastTimer = null;
+
+function toast(message) {
+  toastEl.textContent = message;
+  toastEl.hidden = false;
+  clearTimeout(toastTimer);
+  toastTimer = setTimeout(() => (toastEl.hidden = true), 3500);
+}
+
+async function api(path, options = {}) {
+  const res = await fetch(path, {
+    headers: { "Content-Type": "application/json" },
+    ...options,
+  });
+  if (!res.ok) {
+    const body = await res.json().catch(() => ({}));
+    throw new Error(body.detail || `通信に失敗しました（${res.status}）`);
+  }
+  return res.json();
+}
+
+async function withLoading(task) {
+  loading.hidden = false;
+  try {
+    return await task();
+  } catch (error) {
+    toast(error.message);
+    return null;
+  } finally {
+    loading.hidden = true;
+  }
+}
+
+// ---- 3D 六角形鉛筆 ----
+const TYPE_LABEL = { attack: "攻撃", heal: "回復", miss: "ミス", boost: "強化" };
+const UP = new THREE.Vector3(0, 1, 0);
+const LENGTH = 3.2;
+const RADIUS = 0.36;
+
+class PencilView {
+  constructor() {
+    this.renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true });
+    this.renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+    this.scene = new THREE.Scene();
+    this.camera = new THREE.PerspectiveCamera(40, 1, 0.1, 100);
+    this.camera.position.set(0, 1.4, 6);
+    this.camera.lookAt(0, 0, 0);
+
+    this.scene.add(new THREE.AmbientLight(0xffffff, 0.6));
+    const key = new THREE.DirectionalLight(0xffffff, 1.0);
+    key.position.set(3, 6, 4);
+    this.scene.add(key);
+    const neon = new THREE.PointLight(0xa855f7, 6, 20);
+    neon.position.set(-4, 1, 3);
+    this.scene.add(neon);
+
+    // pivot は位置と回転を持つ。mesh は鉛筆の形（長い軸は X 方向）
+    this.pivot = new THREE.Group();
+    this.scene.add(this.pivot);
+    this.body = new THREE.Group();
+    this.pivot.add(this.body);
+    this.body.rotation.z = Math.PI / 2;
+    this.buildBody();
+
+    this.faceNormals = Array.from({ length: 6 }, (_, i) => {
+      const angle = ((30 + 60 * i) * Math.PI) / 180; // 側面の中心角（CylinderGeometry の並び）
+      return new THREE.Vector3(Math.sin(angle), 0, Math.cos(angle)).applyEuler(this.body.rotation);
+    });
+    this.rolling = false;
+    this.mounted = null;
+    this.render();
+  }
+
+  buildBody() {
+    const wood = new THREE.MeshStandardMaterial({ color: 0xffd23f, roughness: 0.5, metalness: 0.05 });
+    const tipWood = new THREE.MeshStandardMaterial({ color: 0xf3e3c3, roughness: 0.7 });
+    const lead = new THREE.MeshStandardMaterial({ color: 0x1f1b2e, roughness: 0.4, metalness: 0.2 });
+    const eraser = new THREE.MeshStandardMaterial({ color: 0xf472b6, roughness: 0.6 });
+    const edgeMat = new THREE.LineBasicMaterial({ color: 0x22d3ee, transparent: true, opacity: 0.8 });
+
+    // 六角形の胴体（CylinderGeometry の radialSegments = 6）
+    const bodyGeo = new THREE.CylinderGeometry(RADIUS, RADIUS, LENGTH, 6, 1, false);
+    const bodyMesh = new THREE.Mesh(bodyGeo, wood);
+    this.body.add(bodyMesh);
+    this.body.add(new THREE.LineSegments(new THREE.EdgesGeometry(bodyGeo), edgeMat));
+
+    // 先端（円錐）と芯
+    const tipGeo = new THREE.ConeGeometry(RADIUS, 0.7, 6);
+    const tip = new THREE.Mesh(tipGeo, tipWood);
+    tip.position.y = LENGTH / 2 + 0.35;
+    this.body.add(tip);
+    const leadMesh = new THREE.Mesh(new THREE.ConeGeometry(0.1, 0.25, 12), lead);
+    leadMesh.position.y = LENGTH / 2 + 0.7 - 0.12;
+    this.body.add(leadMesh);
+
+    // 後端（消しゴム）
+    const eraserMesh = new THREE.Mesh(new THREE.CylinderGeometry(RADIUS * 0.98, RADIUS * 0.98, 0.35, 6), eraser);
+    eraserMesh.position.y = -LENGTH / 2 - 0.175;
+    this.body.add(eraserMesh);
+  }
+
+  mount(container) {
+    if (this.mounted === container) return;
+    container.appendChild(this.renderer.domElement);
+    this.mounted = container;
+    this.resize();
+  }
+
+  resize() {
+    if (!this.mounted) return;
+    const { clientWidth: w, clientHeight: h } = this.mounted;
+    if (!w || !h) return;
+    this.renderer.setSize(w, h, false);
+    this.camera.aspect = w / h;
+    this.camera.updateProjectionMatrix();
+  }
+
+  // 指定した面（1〜6）が真上に来る姿勢
+  orientationFor(faceNo) {
+    const normal = this.faceNormals[faceNo - 1];
+    return new THREE.Quaternion().setFromUnitVectors(normal, UP);
+  }
+
+  showFace(faceNo) {
+    this.pivot.quaternion.copy(this.orientationFor(faceNo));
+    this.render();
+  }
+
+  // 転がす演出：長い軸まわりに回転しながら、指定の面で止まる
+  roll(faceNo, duration = 1100) {
+    if (this.rolling) return Promise.resolve();
+    this.rolling = true;
+    const target = this.orientationFor(faceNo);
+    const axis = new THREE.Vector3(1, 0, 0);
+    const start = performance.now();
+    return new Promise((resolve) => {
+      const step = (now) => {
+        const t = Math.min((now - start) / duration, 1);
+        const ease = 1 - Math.pow(1 - t, 3);
+        const spin = new THREE.Quaternion().setFromAxisAngle(axis, (1 - ease) * Math.PI * 6);
+        this.pivot.quaternion.copy(target).premultiply(spin);
+        this.render();
+        if (t < 1) {
+          requestAnimationFrame(step);
+        } else {
+          this.pivot.quaternion.copy(target);
+          this.render();
+          this.rolling = false;
+          resolve();
+        }
+      };
+      requestAnimationFrame(step);
+    });
+  }
+
+  render() {
+    this.renderer.render(this.scene, this.camera);
+  }
+}
+
+const pencilView = new PencilView();
+window.addEventListener("resize", () => {
+  pencilView.resize();
+  pencilView.render();
+});
+// 浮遊感（ゆっくり上下する）。面の向きは変えないので、転がし後の姿勢はずれない
+function idle() {
+  if (!pencilView.rolling) {
+    pencilView.pivot.position.y = Math.sin(performance.now() / 1200) * 0.06;
+    pencilView.render();
+  }
+  requestAnimationFrame(idle);
+}
+idle();
+
+// ---- 状態 ----
+let pencilId = null;
+let pencil = null;
+let battleId = null;
+let battle = null;
+
+// ---- S-02：生成 ----
+document.getElementById("generate-btn").addEventListener("click", async () => {
+  const theme = document.getElementById("theme-input").value.trim();
+  if (!theme) return toast("テーマを入力してください");
+  const data = await withLoading(() =>
+    api("/api/battle-pencils", { method: "POST", body: JSON.stringify({ theme }) })
+  );
+  if (!data) return;
+  pencilId = data.id;
+  setPencil(data.pencil);
+  show("screen-confirm");
+});
+
+// ---- S-03：確認・改造 ----
+function setPencil(p) {
+  pencil = p;
+  document.getElementById("pencil-name").textContent = p.name;
+  document.getElementById("character-text").textContent =
+    `${p.character.name}：${p.character.description}`;
+  renderFaces(p.faces);
+  pencilView.mount(document.getElementById("stage-confirm"));
+  pencilView.showFace(1);
+}
+
+function renderFaces(faces, hitFace = null) {
+  const list = document.getElementById("faces");
+  list.innerHTML = "";
+  for (const f of faces) {
+    const li = document.createElement("div");
+    li.className = "face" + (hitFace === f.face ? " hit" : "");
+    li.dataset.face = f.face;
+    const power = f.type === "miss" ? "" : `（${f.power}）`;
+    li.innerHTML = `
+      <div class="face-head">
+        <span class="face-no">${f.face}</span>
+        <span class="face-name"></span>
+        <span class="badge ${f.type}">${TYPE_LABEL[f.type]}${power}</span>
+      </div>
+      <p class="face-text"></p>`;
+    li.querySelector(".face-name").textContent = f.name;
+    li.querySelector(".face-text").textContent = f.text;
+    list.appendChild(li);
+  }
+}
+
+document.getElementById("revise-btn").addEventListener("click", async () => {
+  const instruction = document.getElementById("revise-input").value.trim();
+  if (!instruction) return toast("改造の指示を入力してください");
+  const data = await withLoading(() =>
+    api(`/api/battle-pencils/${pencilId}/revise`, {
+      method: "POST",
+      body: JSON.stringify({ instruction }),
+    })
+  );
+  if (!data) return;
+  document.getElementById("revise-input").value = "";
+  setPencil(data.pencil);
+});
+
+// ---- S-04：対戦 ----
+document.getElementById("start-btn").addEventListener("click", async () => {
+  const data = await withLoading(() =>
+    api("/api/battles", { method: "POST", body: JSON.stringify({ pencil_id: pencilId }) })
+  );
+  if (!data) return;
+  battle = data;
+  battleId = data.id;
+  document.getElementById("cpu-label").textContent = data.cpu.character.name;
+  document.getElementById("battle-log").innerHTML = "";
+  document.getElementById("roll-result").textContent = "鉛筆を転がして、技を決めましょう。";
+  pencilView.mount(document.getElementById("stage-battle"));
+  pencilView.showFace(1);
+  renderBattle();
+  show("screen-battle");
+});
+
+function renderBattle() {
+  setHp("player", battle.player_hp);
+  setHp("cpu", battle.cpu_hp);
+  document.getElementById("turn-no").textContent = battle.turn;
+}
+
+function setHp(side, hp) {
+  document.getElementById(`${side}-hp-fill`).style.width = `${hp}%`;
+  document.getElementById(`${side}-hp-text`).textContent = hp;
+}
+
+document.getElementById("roll-btn").addEventListener("click", async () => {
+  const rollBtn = document.getElementById("roll-btn");
+  rollBtn.disabled = true;
+  try {
+    const result = await api(`/api/battles/${battleId}/roll`, { method: "POST" });
+
+    // 鉛筆の転がし（プレイヤーの面に止める）
+    await pencilView.roll(result.player.face);
+
+    const resultEl = document.getElementById("roll-result");
+    resultEl.textContent = describeRoll(result);
+    battle.player_hp = result.player.hp;
+    battle.cpu_hp = result.cpu.hp;
+    battle.turn = result.turn;
+    renderBattle();
+    appendLog(result);
+
+    if (result.result) {
+      setTimeout(() => showResult(result.result), 1200);
+    }
+  } catch (error) {
+    toast(error.message);
+  } finally {
+    rollBtn.disabled = false;
+  }
+});
+
+function describeRoll(r) {
+  const me = `あなた：${r.player.name}（${effectText(r.player)}）`;
+  const cpu = `CPU：${r.cpu.name}（${effectText(r.cpu)}）`;
+  return `${me} ／ ${cpu}`;
+}
+
+function effectText(side) {
+  if (side.type === "attack") return `${side.damage}ダメージ`;
+  if (side.type === "heal") return `HP${side.heal}回復`;
+  if (side.type === "boost") return "次の攻撃を強化";
+  return "何も起こらない";
+}
+
+function appendLog(r) {
+  const log = document.getElementById("battle-log");
+  for (const line of r.log) {
+    const li = document.createElement("li");
+    li.textContent = line;
+    log.prepend(li);
+  }
+}
+
+// ---- S-05：結果 ----
+const RESULT_TEXT = { win: "勝ち！", lose: "負け…", draw: "引き分け" };
+
+function showResult(result) {
+  document.getElementById("result-text").textContent = RESULT_TEXT[result];
+  document.getElementById("result-detail").textContent =
+    `あなた HP ${battle.player_hp} ／ CPU HP ${battle.cpu_hp}（${battle.turn - 1}ターン）`;
+  show("screen-result");
+}
+
+document.getElementById("again-btn").addEventListener("click", () => {
+  show("screen-theme");
+});
+
+// 初期表示：面の一覧は確認画面で描く
+window.addEventListener("load", () => pencilView.resize());

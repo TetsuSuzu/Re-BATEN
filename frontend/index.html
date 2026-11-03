@@ -1,0 +1,86 @@
+<!doctype html>
+<html lang="ja">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>バトエン復活</title>
+  <link rel="stylesheet" href="styles.css" />
+  <script type="importmap">
+    {
+      "imports": {
+        "three": "https://unpkg.com/three@0.160.0/build/three.module.js"
+      }
+    }
+  </script>
+</head>
+<body>
+  <main class="app">
+    <!-- S-01 タイトル -->
+    <section id="screen-title" class="screen active">
+      <h1 class="title">バトエン<span>復活</span></h1>
+      <p class="lead">テーマを入れると、AIが鉛筆とキャラクターを作ります。</p>
+      <button class="btn primary" data-go="screen-theme">はじめる</button>
+    </section>
+
+    <!-- S-02 テーマ入力 -->
+    <section id="screen-theme" class="screen">
+      <h2>テーマを入力</h2>
+      <p class="hint">例：校長先生 ／ 炎を操る猫 ／ AWSエンジニア</p>
+      <input id="theme-input" class="text-input" type="text" maxlength="40" placeholder="テーマを入力" />
+      <button id="generate-btn" class="btn primary">生成する</button>
+      <button class="btn ghost" data-go="screen-title">もどる</button>
+    </section>
+
+    <!-- S-03 バトエン確認・改造 -->
+    <section id="screen-confirm" class="screen">
+      <h2 id="pencil-name">―</h2>
+      <p id="character-text" class="hint"></p>
+      <div id="stage-confirm" class="stage"></div>
+      <div id="faces" class="faces"></div>
+      <div class="revise">
+        <input id="revise-input" class="text-input" type="text" maxlength="200" placeholder="例：もっと強そうにして" />
+        <button id="revise-btn" class="btn">改造する</button>
+      </div>
+      <div class="row">
+        <button class="btn ghost" data-go="screen-theme">作り直す</button>
+        <button id="start-btn" class="btn primary">この内容で対戦</button>
+      </div>
+    </section>
+
+    <!-- S-04 対戦 -->
+    <section id="screen-battle" class="screen">
+      <div class="hp-row">
+        <div class="hp">
+          <span class="hp-label">あなた</span>
+          <div class="hp-bar"><div id="player-hp-fill" class="hp-fill"></div></div>
+          <span id="player-hp-text">100</span>
+        </div>
+        <div class="hp">
+          <span class="hp-label" id="cpu-label">CPU</span>
+          <div class="hp-bar cpu"><div id="cpu-hp-fill" class="hp-fill"></div></div>
+          <span id="cpu-hp-text">100</span>
+        </div>
+      </div>
+      <p class="turn">ターン <span id="turn-no">1</span></p>
+      <div id="stage-battle" class="stage"></div>
+      <p id="roll-result" class="roll-result">鉛筆を転がして、技を決めましょう。</p>
+      <ul id="battle-log" class="log"></ul>
+      <button id="roll-btn" class="btn primary big">鉛筆を転がす</button>
+    </section>
+
+    <!-- S-05 結果 -->
+    <section id="screen-result" class="screen">
+      <h2 id="result-text">―</h2>
+      <p class="hint" id="result-detail"></p>
+      <button id="again-btn" class="btn primary">もう一度</button>
+    </section>
+
+    <div id="loading" class="loading" hidden>
+      <p>鉛筆を削っています…</p>
+    </div>
+    <div id="toast" class="toast" hidden></div>
+  </main>
+
+  <script type="module" src="app.js"></script>
+</body>
+</html>
