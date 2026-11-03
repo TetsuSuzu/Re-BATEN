@@ -18,7 +18,7 @@ Submission for [Kiroween 2026](https://kiroween.devpost.com/).
 
 ## Setup
 
-Requirements: Python 3.11 or later.
+Requirements: Python 3.14.
 
 ```bash
 git clone https://github.com/TetsuSuzu/Kiroween-DXC-2026.git
