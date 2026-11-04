@@ -1,6 +1,6 @@
 name: Deploy
 
-# main への push（フロントエンド/バックエンドの変更時）と手動実行で、テスト → バックエンド(Lambda)・フロントエンド(S3) を配備する。
+# main への push（フロントエンド/バックエンドの変更時）と手動実行で、テスト → バックエンド(Lambda)・フロントエンド(Amplify) を配備する。
 # 認証は GitHub OIDC（アクセスキーは使わない）。
 
 on:
@@ -100,7 +100,7 @@ jobs:
             --query '{Handler:Handler,Runtime:Runtime,LastModified:LastModified}' --output table
 
   deploy-frontend:
-    name: Deploy frontend (S3 + CloudFront)
+    name: Deploy frontend (Amplify)
     needs: test
     runs-on: ubuntu-latest
     environment: production
@@ -110,10 +110,10 @@ jobs:
 
       - name: Check required variables
         env:
-          FRONTEND_BUCKET: ${{ vars.FRONTEND_BUCKET }}
+          AMPLIFY_APP_ID: ${{ vars.AMPLIFY_APP_ID }}
           AWS_ROLE_ARN: ${{ vars.AWS_ROLE_ARN }}
         run: |
-          test -n "$FRONTEND_BUCKET" || { echo "::error::repo variable FRONTEND_BUCKET が未設定です"; exit 1; }
+          test -n "$AMPLIFY_APP_ID" || { echo "::error::repo variable AMPLIFY_APP_ID が未設定です"; exit 1; }
           test -n "$AWS_ROLE_ARN" || { echo "::error::repo variable AWS_ROLE_ARN が未設定です"; exit 1; }
 
       - name: Configure AWS credentials (OIDC)
@@ -122,23 +122,29 @@ jobs:
           role-to-assume: ${{ vars.AWS_ROLE_ARN }}
           aws-region: ${{ env.AWS_REGION }}
 
-      - name: Sync frontend to S3
-        env:
-          FRONTEND_BUCKET: ${{ vars.FRONTEND_BUCKET }}
-        run: |
-          # HTML は常に再取得させ、それ以外は短めにキャッシュする
-          aws s3 sync frontend/ "s3://$FRONTEND_BUCKET/" --delete \
-            --exclude "*.html" --cache-control "public, max-age=300"
-          aws s3 sync frontend/ "s3://$FRONTEND_BUCKET/" \
-            --exclude "*" --include "*.html" --cache-control "no-cache"
+      - name: Package frontend
+        # 静的ファイルのみ（ビルド工程なし）。index.html をzipのルートに置く。
+        run: (cd frontend && zip -qr "$GITHUB_WORKSPACE/frontend.zip" .)
 
-      - name: Invalidate CloudFront cache
-        # CLOUDFRONT_DISTRIBUTION_ID が未設定なら（CloudFront を使わない場合）スキップする
+      - name: Deploy to Amplify (manual deployment to main)
         env:
-          DISTRIBUTION_ID: ${{ vars.CLOUDFRONT_DISTRIBUTION_ID }}
+          AMPLIFY_APP_ID: ${{ vars.AMPLIFY_APP_ID }}
+          AMPLIFY_BRANCH: main
         run: |
-          if [ -z "$DISTRIBUTION_ID" ]; then
-            echo "CLOUDFRONT_DISTRIBUTION_ID 未設定のため無効化をスキップします"
-            exit 0
-          fi
-          aws cloudfront create-invalidation --distribution-id "$DISTRIBUTION_ID" --paths "/*"
+          set -euo pipefail
+          JSON=$(aws amplify create-deployment --app-id "$AMPLIFY_APP_ID" --branch-name "$AMPLIFY_BRANCH")
+          UPLOAD_URL=$(echo "$JSON" | jq -r .zipUploadUrl)
+          JOB_ID=$(echo "$JSON" | jq -r .jobId)
+          curl -sSf -T frontend.zip "$UPLOAD_URL"
+          aws amplify start-deployment --app-id "$AMPLIFY_APP_ID" --branch-name "$AMPLIFY_BRANCH" --job-id "$JOB_ID" >/dev/null
+          # 完了を待つ（SUCCEED 以外で失敗扱い）
+          for i in $(seq 1 60); do
+            STATUS=$(aws amplify get-job --app-id "$AMPLIFY_APP_ID" --branch-name "$AMPLIFY_BRANCH" --job-id "$JOB_ID" --query 'job.summary.status' --output text)
+            echo "Amplify job $JOB_ID: $STATUS"
+            case "$STATUS" in
+              SUCCEED) exit 0 ;;
+              FAILED|CANCELLED) echo "::error::Amplify デプロイが $STATUS になりました"; exit 1 ;;
+            esac
+            sleep 10
+          done
+          echo "::error::Amplify デプロイの待機がタイムアウトしました"; exit 1
