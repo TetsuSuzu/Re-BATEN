@@ -1,0 +1,144 @@
+name: Deploy
+
+# main への push（フロントエンド/バックエンドの変更時）と手動実行で、テスト → バックエンド(Lambda)・フロントエンド(S3) を配備する。
+# 認証は GitHub OIDC（アクセスキーは使わない）。
+
+on:
+  push:
+    branches:
+      - main
+    paths:
+      - "backend/**"
+      - "frontend/**"
+      - ".github/workflows/deploy.yml"
+  workflow_dispatch:
+
+permissions:
+  id-token: write   # OIDC トークンの発行に必要
+  contents: read
+
+concurrency:
+  group: deploy-main
+  cancel-in-progress: false
+
+env:
+  AWS_REGION: ${{ vars.AWS_REGION || 'ap-northeast-1' }}
+  PYTHON_VERSION: "3.14"
+
+jobs:
+  test:
+    name: Backend tests
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: ${{ env.PYTHON_VERSION }}
+          cache: pip
+          cache-dependency-path: backend/requirements.txt
+
+      - name: Install dependencies
+        run: |
+          python -m pip install --upgrade pip
+          pip install -r backend/requirements.txt pytest
+
+      - name: Run tests
+        working-directory: backend
+        run: python -m pytest -q
+
+  deploy-backend:
+    name: Deploy backend (Lambda)
+    needs: test
+    runs-on: ubuntu-latest
+    environment: production
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Check required variables
+        env:
+          LAMBDA_FUNCTION_NAME: ${{ vars.LAMBDA_FUNCTION_NAME }}
+          AWS_ROLE_ARN: ${{ vars.AWS_ROLE_ARN }}
+        run: |
+          test -n "$LAMBDA_FUNCTION_NAME" || { echo "::error::repo variable LAMBDA_FUNCTION_NAME が未設定です"; exit 1; }
+          test -n "$AWS_ROLE_ARN" || { echo "::error::repo variable AWS_ROLE_ARN が未設定です"; exit 1; }
+
+      - name: Configure AWS credentials (OIDC)
+        uses: aws-actions/configure-aws-credentials@v4
+        with:
+          role-to-assume: ${{ vars.AWS_ROLE_ARN }}
+          aws-region: ${{ env.AWS_REGION }}
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: ${{ env.PYTHON_VERSION }}
+
+      - name: Build Lambda package
+        # Lambda 上で動く依存（pydantic-core 等）を manylinux 向けに取得する。
+        # ハンドラは app.main.handler（Mangum）。
+        run: |
+          mkdir -p build/pkg
+          pip install -r backend/requirements.txt -t build/pkg \
+            --platform manylinux2014_x86_64 --implementation cp \
+            --python-version "$PYTHON_VERSION" --only-binary=:all:
+          cp -r backend/app build/pkg/app
+          (cd build/pkg && zip -qr "$GITHUB_WORKSPACE/lambda.zip" .)
+
+      - name: Update Lambda function code
+        env:
+          LAMBDA_FUNCTION_NAME: ${{ vars.LAMBDA_FUNCTION_NAME }}
+        run: |
+          aws lambda update-function-code \
+            --function-name "$LAMBDA_FUNCTION_NAME" \
+            --zip-file fileb://lambda.zip
+          aws lambda wait function-updated --function-name "$LAMBDA_FUNCTION_NAME"
+          aws lambda get-function-configuration --function-name "$LAMBDA_FUNCTION_NAME" \
+            --query '{Handler:Handler,Runtime:Runtime,LastModified:LastModified}' --output table
+
+  deploy-frontend:
+    name: Deploy frontend (S3 + CloudFront)
+    needs: test
+    runs-on: ubuntu-latest
+    environment: production
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Check required variables
+        env:
+          FRONTEND_BUCKET: ${{ vars.FRONTEND_BUCKET }}
+          AWS_ROLE_ARN: ${{ vars.AWS_ROLE_ARN }}
+        run: |
+          test -n "$FRONTEND_BUCKET" || { echo "::error::repo variable FRONTEND_BUCKET が未設定です"; exit 1; }
+          test -n "$AWS_ROLE_ARN" || { echo "::error::repo variable AWS_ROLE_ARN が未設定です"; exit 1; }
+
+      - name: Configure AWS credentials (OIDC)
+        uses: aws-actions/configure-aws-credentials@v4
+        with:
+          role-to-assume: ${{ vars.AWS_ROLE_ARN }}
+          aws-region: ${{ env.AWS_REGION }}
+
+      - name: Sync frontend to S3
+        env:
+          FRONTEND_BUCKET: ${{ vars.FRONTEND_BUCKET }}
+        run: |
+          # HTML は常に再取得させ、それ以外は短めにキャッシュする
+          aws s3 sync frontend/ "s3://$FRONTEND_BUCKET/" --delete \
+            --exclude "*.html" --cache-control "public, max-age=300"
+          aws s3 sync frontend/ "s3://$FRONTEND_BUCKET/" \
+            --exclude "*" --include "*.html" --cache-control "no-cache"
+
+      - name: Invalidate CloudFront cache
+        # CLOUDFRONT_DISTRIBUTION_ID が未設定なら（CloudFront を使わない場合）スキップする
+        env:
+          DISTRIBUTION_ID: ${{ vars.CLOUDFRONT_DISTRIBUTION_ID }}
+        run: |
+          if [ -z "$DISTRIBUTION_ID" ]; then
+            echo "CLOUDFRONT_DISTRIBUTION_ID 未設定のため無効化をスキップします"
+            exit 0
+          fi
+          aws cloudfront create-invalidation --distribution-id "$DISTRIBUTION_ID" --paths "/*"
