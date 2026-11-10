@@ -43,4 +43,7 @@ class BattleState(BaseModel):
     log: list[str] = []
     result: Literal["win", "lose", "draw"] | None = None
     # アイテムストック（バトル中に使えるアイテム）
-    player_items: dict[str, int] = Field(default_factory=lambda: {"heal_potion": 2, "power_stone": 1})
+    # pencil_swap は鉛筆交換（1回限り）の残数
+    player_items: dict[str, int] = Field(
+        default_factory=lambda: {"heal_potion": 2, "power_stone": 1, "pencil_swap": 1}
+    )

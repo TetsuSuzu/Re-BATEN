@@ -272,14 +272,80 @@ document.getElementById("start-btn").addEventListener("click", async () => {
   document.getElementById("roll-result-cpu").hidden = true;
   pencilView.mount(document.getElementById("stage-battle-player"));
   pencilView.showFace(1);
+  setBanner("あなたのターン！", "player");
   renderBattle();
   show("screen-battle");
 });
+
+// 対戦中の状態。busy の間はコマンドを受け付けない（ターンの区切りを守るため）
+let busy = false;
+const sleep = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
 
 function renderBattle() {
   setHp("player", battle.player_hp);
   setHp("cpu", battle.cpu_hp);
   document.getElementById("turn-no").textContent = battle.turn;
+  document.getElementById("player-fighter-name").textContent = battle.player.name;
+  renderCommands();
+}
+
+function renderCommands() {
+  const items = battle.player_items;
+  const finished = Boolean(battle.result);
+  document.getElementById("item-heal-count").textContent = `×${items.heal_potion ?? 0}`;
+  document.getElementById("item-power-count").textContent = `×${items.power_stone ?? 0}`;
+  document.getElementById("swap-count").textContent = `×${items.pencil_swap ?? 0}`;
+  document.getElementById("roll-btn").disabled = busy || finished;
+  document.getElementById("surrender-btn").disabled = busy || finished;
+  document.getElementById("item-heal-btn").disabled = busy || finished || !items.heal_potion;
+  document.getElementById("item-power-btn").disabled = busy || finished || !items.power_stone;
+  document.getElementById("swap-btn").disabled = busy || finished || !items.pencil_swap;
+}
+
+function setBanner(text, who) {
+  document.getElementById("turn-banner").className = `turn-banner ${who}`;
+  document.getElementById("turn-banner-text").textContent = text;
+}
+
+// 1ターンの流れ：自分の行動 → 自分の結果 → CPUのターン → CPUの結果 → 自分のターン
+async function takeAction(request, { cpuActs, revealPlayer, revealCpu }) {
+  if (busy || !battle || battle.result) return;
+  busy = true;
+  renderCommands();
+  try {
+    setBanner("あなたのターン！", "player");
+    const res = await request();
+    await revealPlayer(res);
+    if (cpuActs) {
+      await sleep(700);
+      setBanner("CPUのターン", "cpu");
+      await sleep(1000);
+      revealCpu(res);
+      await sleep(900);
+    }
+    applyState(res);
+    if (res.result) {
+      await sleep(400);
+      showResult(res.result);
+      return;
+    }
+    setBanner("あなたのターン！", "player");
+  } catch (error) {
+    toast(error.message);
+  } finally {
+    busy = false;
+    renderCommands();
+  }
+}
+
+// ロール結果とコマンド結果の形の違いをここで吸収する
+function applyState(res) {
+  battle.player_hp = res.player_hp ?? res.player.hp;
+  battle.cpu_hp = res.cpu_hp ?? res.cpu.hp;
+  battle.turn = res.turn;
+  battle.result = res.result ?? null;
+  if (res.player_items) battle.player_items = res.player_items;
+  renderBattle();
 }
 
 function setHp(side, hp) {
@@ -287,41 +353,78 @@ function setHp(side, hp) {
   document.getElementById(`${side}-hp-text`).textContent = hp;
 }
 
-document.getElementById("roll-btn").addEventListener("click", async () => {
-  const rollBtn = document.getElementById("roll-btn");
-  rollBtn.disabled = true;
-  try {
-    const result = await api(`/api/battles/${battleId}/roll`, { method: "POST" });
+document.getElementById("roll-btn").addEventListener("click", () =>
+  takeAction(() => api(`/api/battles/${battleId}/roll`, { method: "POST" }), {
+    cpuActs: true,
+    revealPlayer: async (res) => {
+      // 鉛筆の転がし（プレイヤーの面に止める）
+      await pencilView.roll(res.player.face);
+      showRollRow("player", res.player);
+    },
+    revealCpu: (res) => {
+      showRollRow("cpu", res.cpu);
+      appendLog(res.log);
+    },
+  })
+);
 
-    // 鉛筆の転がし（プレイヤーの面に止める）
-    await pencilView.roll(result.player.face);
+// 対戦中のコマンド（アイテム・鉛筆交換・降参）
+function sendCommand(body, reveals) {
+  return takeAction(
+    () =>
+      api(`/api/battles/${battleId}/command`, {
+        method: "POST",
+        body: JSON.stringify(body),
+      }),
+    reveals
+  );
+}
 
-    showRollResult(result);
-    battle.player_hp = result.player.hp;
-    battle.cpu_hp = result.cpu.hp;
-    battle.turn = result.turn;
-    renderBattle();
-    appendLog(result);
+document.querySelectorAll("[data-item]").forEach((btn) =>
+  btn.addEventListener("click", () =>
+    sendCommand(
+      { command: "use_item", item_name: btn.dataset.item },
+      {
+        // アイテムはターンを消費するので、CPUも行動する
+        cpuActs: true,
+        revealPlayer: (res) => appendLog([res.message]),
+        revealCpu: (res) => appendLog(res.log.slice(-1)),
+      }
+    )
+  )
+);
 
-    if (result.result) {
-      setTimeout(() => showResult(result.result), 1200);
+document.getElementById("swap-btn").addEventListener("click", () =>
+  sendCommand(
+    { command: "swap_pencil" },
+    {
+      // 交換はターンを消費しない
+      cpuActs: false,
+      revealPlayer: (res) => {
+        battle.player = res.player;
+        appendLog([res.message]);
+      },
+      revealCpu: () => {},
     }
-  } catch (error) {
-    toast(error.message);
-  } finally {
-    rollBtn.disabled = false;
-  }
-});
+  )
+);
 
-function showRollResult(r) {
-  document.getElementById("roll-face-player").textContent = `面${r.player.face}`;
-  document.getElementById("roll-effect-player").textContent =
-    `${r.player.name}（${effectText(r.player)}）`;
-  document.getElementById("roll-result-player").hidden = false;
-  document.getElementById("roll-face-cpu").textContent = `面${r.cpu.face}`;
-  document.getElementById("roll-effect-cpu").textContent =
-    `${r.cpu.name}（${effectText(r.cpu)}）`;
-  document.getElementById("roll-result-cpu").hidden = false;
+document.getElementById("surrender-btn").addEventListener("click", () =>
+  sendCommand(
+    { command: "surrender" },
+    {
+      cpuActs: false,
+      revealPlayer: (res) => appendLog([res.message]),
+      revealCpu: () => {},
+    }
+  )
+);
+
+function showRollRow(side, r) {
+  document.getElementById(`roll-face-${side}`).textContent = `面${r.face}`;
+  document.getElementById(`roll-effect-${side}`).textContent =
+    `${r.name}（${effectText(r)}）`;
+  document.getElementById(`roll-result-${side}`).hidden = false;
 }
 
 function effectText(side) {
@@ -331,9 +434,9 @@ function effectText(side) {
   return "何も起こらない";
 }
 
-function appendLog(r) {
+function appendLog(lines) {
   const log = document.getElementById("battle-log");
-  for (const line of r.log) {
+  for (const line of lines) {
     const li = document.createElement("li");
     li.textContent = line;
     log.prepend(li);
