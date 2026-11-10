@@ -216,8 +216,8 @@ document.getElementById("generate-btn").addEventListener("click", async () => {
 function setPencil(p) {
   pencil = p;
   document.getElementById("pencil-name").textContent = p.name;
-  document.getElementById("character-text").textContent =
-    `${p.character.name}：${p.character.description}`;
+  document.getElementById("char-name").textContent = p.character.name;
+  document.getElementById("char-desc").textContent = p.character.description;
   renderFaces(p.faces);
   pencilView.mount(document.getElementById("stage-confirm"));
   pencilView.showFace(1);
@@ -266,10 +266,11 @@ document.getElementById("start-btn").addEventListener("click", async () => {
   if (!data) return;
   battle = data;
   battleId = data.id;
-  document.getElementById("cpu-label").textContent = data.cpu.character.name;
+  document.getElementById("cpu-fighter-name").textContent = data.cpu.character.name;
   document.getElementById("battle-log").innerHTML = "";
-  document.getElementById("roll-result").textContent = "鉛筆を転がして、技を決めましょう。";
-  pencilView.mount(document.getElementById("stage-battle"));
+  document.getElementById("roll-result-player").hidden = true;
+  document.getElementById("roll-result-cpu").hidden = true;
+  pencilView.mount(document.getElementById("stage-battle-player"));
   pencilView.showFace(1);
   renderBattle();
   show("screen-battle");
@@ -295,8 +296,7 @@ document.getElementById("roll-btn").addEventListener("click", async () => {
     // 鉛筆の転がし（プレイヤーの面に止める）
     await pencilView.roll(result.player.face);
 
-    const resultEl = document.getElementById("roll-result");
-    resultEl.textContent = describeRoll(result);
+    showRollResult(result);
     battle.player_hp = result.player.hp;
     battle.cpu_hp = result.cpu.hp;
     battle.turn = result.turn;
@@ -313,10 +313,15 @@ document.getElementById("roll-btn").addEventListener("click", async () => {
   }
 });
 
-function describeRoll(r) {
-  const me = `あなた：${r.player.name}（${effectText(r.player)}）`;
-  const cpu = `CPU：${r.cpu.name}（${effectText(r.cpu)}）`;
-  return `${me} ／ ${cpu}`;
+function showRollResult(r) {
+  document.getElementById("roll-face-player").textContent = `面${r.player.face}`;
+  document.getElementById("roll-effect-player").textContent =
+    `${r.player.name}（${effectText(r.player)}）`;
+  document.getElementById("roll-result-player").hidden = false;
+  document.getElementById("roll-face-cpu").textContent = `面${r.cpu.face}`;
+  document.getElementById("roll-effect-cpu").textContent =
+    `${r.cpu.name}（${effectText(r.cpu)}）`;
+  document.getElementById("roll-result-cpu").hidden = false;
 }
 
 function effectText(side) {
