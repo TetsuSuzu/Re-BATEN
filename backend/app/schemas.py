@@ -6,6 +6,10 @@ from pydantic import BaseModel, Field
 
 FaceType = Literal["attack", "heal", "miss", "boost"]
 
+# ゲームバランス定数
+MAX_REVISE_COUNT = 3   # 改造できる最大回数（削るほど短くなるイメージ）
+MAX_TURNS = 20         # 最大ターン数（双方回復を繰り返した際の上限）
+
 
 class Face(BaseModel):
     face: int = Field(ge=1, le=6)
@@ -38,3 +42,5 @@ class BattleState(BaseModel):
     turn: int = 1
     log: list[str] = []
     result: Literal["win", "lose", "draw"] | None = None
+    # アイテムストック（バトル中に使えるアイテム）
+    player_items: dict[str, int] = Field(default_factory=lambda: {"heal_potion": 2, "power_stone": 1})

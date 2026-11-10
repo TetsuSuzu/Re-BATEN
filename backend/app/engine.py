@@ -5,7 +5,7 @@ import uuid
 from dataclasses import dataclass
 
 from app.pencil import BOOST_STACK_CAP, MAX_HP
-from app.schemas import BattleState, Face, Pencil
+from app.schemas import MAX_TURNS, BattleState, Face, Pencil
 
 
 @dataclass
@@ -55,18 +55,25 @@ def resolve_turn(battle: BattleState, rng: random.Random) -> tuple[Outcome, Outc
 
     battle.log.append(_describe("あなた", player_out))
     battle.log.append(_describe("CPU", cpu_out))
-    battle.result = _judge(battle.player_hp, battle.cpu_hp)
+    battle.result = _judge(battle.player_hp, battle.cpu_hp, battle.turn)
     battle.turn += 1
     return player_out, cpu_out
 
 
-def _judge(player_hp: int, cpu_hp: int) -> str | None:
+def _judge(player_hp: int, cpu_hp: int, turn: int) -> str | None:
     if player_hp <= 0 and cpu_hp <= 0:
         return "draw"
     if player_hp <= 0:
         return "lose"
     if cpu_hp <= 0:
         return "win"
+    # 最大ターン数に達したら HP が多い方の勝ち（同じなら引き分け）
+    if turn >= MAX_TURNS:
+        if player_hp > cpu_hp:
+            return "win"
+        if cpu_hp > player_hp:
+            return "lose"
+        return "draw"
     return None
 
 

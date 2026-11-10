@@ -33,14 +33,41 @@
 
     <!-- S-03 バトエン確認・改造 -->
     <section id="screen-confirm" class="screen">
+      <!-- キャラクター表示エリア（鉛筆 + キャラクター画像を並列配置） -->
+      <div class="confirm-stage-row">
+        <!-- キャラクターイメージ（Canvas生成のアート） -->
+        <div class="char-card" id="char-card">
+          <canvas id="char-canvas" class="char-canvas"></canvas>
+          <div class="char-info">
+            <div class="char-name" id="char-name">―</div>
+            <div class="char-desc" id="char-desc"></div>
+          </div>
+        </div>
+        <!-- 3D鉛筆 -->
+        <div id="stage-confirm" class="stage confirm-stage"></div>
+      </div>
+
       <h2 id="pencil-name">―</h2>
-      <p id="character-text" class="hint"></p>
-      <div id="stage-confirm" class="stage"></div>
+
+      <!-- 改造回数インジケーター（鉛筆の長さ表現） -->
+      <div class="pencil-length-wrap" id="pencil-length-wrap">
+        <span class="pencil-length-label">鉛筆の長さ</span>
+        <div class="pencil-length-bar">
+          <div class="pencil-length-fill" id="pencil-length-fill"></div>
+          <div class="pencil-length-segments" id="pencil-length-segments"></div>
+        </div>
+        <span class="pencil-length-count" id="pencil-length-count">残り3回</span>
+      </div>
+
+      <!-- 技一覧（改造前後の差分表示付き） -->
       <div id="faces" class="faces"></div>
+
+      <!-- 改造UI -->
       <div class="revise">
         <input id="revise-input" class="text-input" type="text" maxlength="200" placeholder="例：もっと強そうにして" />
         <button id="revise-btn" class="btn">改造する</button>
       </div>
+
       <div class="row">
         <button class="btn ghost" data-go="screen-theme">作り直す</button>
         <button id="start-btn" class="btn primary">この内容で対戦</button>
@@ -49,34 +76,119 @@
 
     <!-- S-04 対戦 -->
     <section id="screen-battle" class="screen">
-      <div class="hp-row">
-        <div class="hp">
-          <span class="hp-label">あなた</span>
-          <div class="hp-bar"><div id="player-hp-fill" class="hp-fill"></div></div>
-          <span id="player-hp-text">100</span>
+      <!-- 大きなHPゲージエリア -->
+      <div class="battle-hp-area">
+        <!-- プレイヤー側 -->
+        <div class="battle-fighter player-side">
+          <div class="fighter-name" id="player-fighter-name">あなた</div>
+          <div class="fighter-char-mini" id="player-char-mini"></div>
+          <div class="hp-gauge-wrap">
+            <div class="hp-gauge-label">HP</div>
+            <div class="hp-gauge-track">
+              <div class="hp-gauge-fill player-fill" id="player-hp-fill"></div>
+              <div class="hp-gauge-shine"></div>
+            </div>
+            <div class="hp-gauge-num" id="player-hp-text">100</div>
+          </div>
+          <div class="boost-indicator" id="player-boost-indicator" hidden>
+            ⚡ BOOST <span id="player-boost-num">0</span>
+          </div>
         </div>
-        <div class="hp">
-          <span class="hp-label" id="cpu-label">CPU</span>
-          <div class="hp-bar cpu"><div id="cpu-hp-fill" class="hp-fill"></div></div>
-          <span id="cpu-hp-text">100</span>
+
+        <!-- ターン表示（中央） -->
+        <div class="battle-center">
+          <div class="turn-display">
+            <div class="turn-label">TURN</div>
+            <div class="turn-num" id="turn-no">1</div>
+            <div class="turn-max">/ 20</div>
+          </div>
+          <div class="vs-label">VS</div>
+        </div>
+
+        <!-- CPU側 -->
+        <div class="battle-fighter cpu-side">
+          <div class="fighter-name" id="cpu-fighter-name">CPU</div>
+          <div class="fighter-char-mini" id="cpu-char-mini"></div>
+          <div class="hp-gauge-wrap">
+            <div class="hp-gauge-label">HP</div>
+            <div class="hp-gauge-track cpu-track">
+              <div class="hp-gauge-fill cpu-fill" id="cpu-hp-fill"></div>
+              <div class="hp-gauge-shine"></div>
+            </div>
+            <div class="hp-gauge-num" id="cpu-hp-text">100</div>
+          </div>
+          <div class="boost-indicator cpu-boost" id="cpu-boost-indicator" hidden>
+            ⚡ BOOST <span id="cpu-boost-num">0</span>
+          </div>
         </div>
       </div>
-      <p class="turn">ターン <span id="turn-no">1</span></p>
-      <div id="stage-battle" class="stage"></div>
-      <p id="roll-result" class="roll-result">鉛筆を転がして、技を決めましょう。</p>
+
+      <!-- 対戦ステージ（2つの鉛筆を横に並べる） -->
+      <div class="battle-stages">
+        <!-- 机の上の背景 -->
+        <div class="desk-bg">
+          <div class="battle-stage-wrap player-stage-wrap">
+            <div class="stage-label">あなた</div>
+            <div id="stage-battle-player" class="stage battle-stage"></div>
+          </div>
+          <div class="battle-stage-sep"></div>
+          <div class="battle-stage-wrap cpu-stage-wrap">
+            <div class="stage-label">CPU</div>
+            <div id="stage-battle-cpu" class="stage battle-stage"></div>
+          </div>
+        </div>
+      </div>
+
+      <!-- ターン状態バナー -->
+      <div class="turn-banner" id="turn-banner">
+        <span id="turn-banner-text">あなたのターン！</span>
+      </div>
+
+      <!-- 技発動結果 -->
+      <div class="roll-result-area">
+        <div class="roll-result-row" id="roll-result-player" hidden>
+          <span class="roll-result-side">あなた</span>
+          <span class="roll-result-face" id="roll-face-player"></span>
+          <span class="roll-result-effect" id="roll-effect-player"></span>
+        </div>
+        <div class="roll-result-row" id="roll-result-cpu" hidden>
+          <span class="roll-result-side cpu">CPU</span>
+          <span class="roll-result-face" id="roll-face-cpu"></span>
+          <span class="roll-result-effect" id="roll-effect-cpu"></span>
+        </div>
+      </div>
+
+      <!-- バトルログ -->
       <ul id="battle-log" class="log"></ul>
-      <button id="roll-btn" class="btn primary big">鉛筆を転がす</button>
+
+      <!-- コマンドボタン群 -->
+      <div class="command-area" id="command-area">
+        <button id="roll-btn" class="btn primary big cmd-roll">🎲 鉛筆を転がす</button>
+        <div class="sub-commands">
+          <button id="item-heal-btn" class="btn cmd-item" data-item="heal_potion">
+            💊 回復薬 <span class="item-count" id="item-heal-count">×2</span>
+          </button>
+          <button id="item-power-btn" class="btn cmd-item" data-item="power_stone">
+            💎 パワーストーン <span class="item-count" id="item-power-count">×1</span>
+          </button>
+          <button id="surrender-btn" class="btn cmd-surrender">🏳 降参する</button>
+        </div>
+      </div>
     </section>
 
     <!-- S-05 結果 -->
     <section id="screen-result" class="screen">
+      <div class="result-emblem" id="result-emblem"></div>
       <h2 id="result-text">―</h2>
       <p class="hint" id="result-detail"></p>
       <button id="again-btn" class="btn primary">もう一度</button>
     </section>
 
     <div id="loading" class="loading" hidden>
-      <p>鉛筆を削っています…</p>
+      <div class="loading-inner">
+        <div class="loading-pencil">✏️</div>
+        <p id="loading-msg">鉛筆を削っています…</p>
+      </div>
     </div>
     <div id="toast" class="toast" hidden></div>
   </main>
