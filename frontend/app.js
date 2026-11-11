@@ -218,10 +218,32 @@ function setPencil(p) {
   document.getElementById("pencil-name").textContent = p.name;
   document.getElementById("char-name").textContent = p.character.name;
   document.getElementById("char-desc").textContent = p.character.description;
+  resetImage();
   renderFaces(p.faces);
   pencilView.mount(document.getElementById("stage-confirm"));
   pencilView.showFace(1);
 }
+
+// 画像生成（Bedrock us-west-2 / Stable Image Core）。保存はされないので生成のたびに取得する。
+function resetImage() {
+  document.getElementById("char-image").hidden = true;
+  document.getElementById("char-canvas").hidden = false;
+  document.getElementById("image-btn").textContent = "イラストを生成";
+}
+
+document.getElementById("image-btn").addEventListener("click", async () => {
+  const data = await withLoading(() =>
+    api(`/api/battle-pencils/${pencilId}/image`, { method: "POST" })
+  );
+  if (!data) return;
+  const url = data.image;
+  if (!url) return toast("画像を取得できませんでした");
+  const img = document.getElementById("char-image");
+  img.src = url;
+  img.hidden = false;
+  document.getElementById("char-canvas").hidden = true;
+  document.getElementById("image-btn").textContent = "再生成";
+});
 
 function renderFaces(faces, hitFace = null) {
   const list = document.getElementById("faces");
