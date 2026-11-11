@@ -115,7 +115,7 @@ def create_pencil_image(pencil_id: str) -> dict:
         raise HTTPException(status_code=502, detail=str(error)) from error
     return {
         "id": pencil_id,
-        "image": "data:image/png;base64," + base64.b64encode(png).decode("ascii"),
+        "image": "data:image/jpeg;base64," + base64.b64encode(png).decode("ascii"),
     }
 
 
