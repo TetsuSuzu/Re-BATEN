@@ -1,6 +1,7 @@
 """REST API（基本設計書 8）。Lambda では Mangum 経由で動かす。"""
 
 import asyncio
+import base64
 import random
 import uuid
 from typing import Literal
@@ -9,7 +10,7 @@ from fastapi import FastAPI, HTTPException
 from mangum import Mangum
 from pydantic import BaseModel, Field
 
-from app import ai
+from app import ai, image
 from app.engine import new_battle, resolve_turn
 from app.pencil import MAX_HP
 from app.presets import CPU_PENCILS
@@ -101,6 +102,20 @@ def revise_pencil(pencil_id: str, body: RevisionIn) -> dict:
         "pencil": pencil.model_dump(),
         "revise_count": revise_count,
         "max_revise_count": MAX_REVISE_COUNT,
+    }
+
+
+@app.post("/api/battle-pencils/{pencil_id}/image")
+def create_pencil_image(pencil_id: str) -> dict:
+    """バトエンのキャラクター画像を生成して返す（DynamoDB の容量制限のため保存はしない）。"""
+    pencil = _load_pencil(pencil_id)
+    try:
+        png = image.generate_image(pencil)
+    except image.ImageGenerationError as error:
+        raise HTTPException(status_code=502, detail=str(error)) from error
+    return {
+        "id": pencil_id,
+        "image": "data:image/png;base64," + base64.b64encode(png).decode("ascii"),
     }
 
 
