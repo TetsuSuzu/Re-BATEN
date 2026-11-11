@@ -10,7 +10,7 @@ PNG = b"\x89PNG\r\n\x1a\nfake"
 
 
 def _ok(body):
-    assert body["output_format"] == "png"
+    assert body["output_format"] == "jpeg"
     return {"images": [base64.b64encode(PNG).decode()], "finish_reasons": [None]}
 
 
@@ -38,7 +38,7 @@ def test_image_endpoint(monkeypatch):
     main._save_pencil("abc", DEFAULT_PENCIL)
     res = client.post("/api/battle-pencils/abc/image")
     assert res.status_code == 200
-    assert res.json()["image"].startswith("data:image/png;base64,")
+    assert res.json()["image"].startswith("data:image/jpeg;base64,")
 
 
 def test_image_endpoint_404_and_502(monkeypatch):

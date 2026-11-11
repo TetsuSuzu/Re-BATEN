@@ -37,13 +37,13 @@ def build_prompt(pencil: Pencil) -> str:
 
 
 def generate_image(pencil: Pencil, invoke: InvokeImageFn | None = None) -> bytes:
-    """キャラクター画像（PNG）のバイト列を返す。失敗時は ImageGenerationError。"""
+    """キャラクター画像（JPEG。PNGより大幅に小さい）のバイト列を返す。失敗時は ImageGenerationError。"""
     invoke = invoke or _bedrock_invoke_image
     body = {
         "prompt": build_prompt(pencil),
         "negative_prompt": NEGATIVE_PROMPT,
         "aspect_ratio": "1:1",
-        "output_format": "png",
+        "output_format": "jpeg",
     }
     try:
         result = invoke(body)
