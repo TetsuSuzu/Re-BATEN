@@ -1,105 +1,102 @@
 <mxfile host="app.diagrams.net" agent="Claude Code">
   <diagram name="構成図" id="battoen-arch">
-    <mxGraphModel dx="1200" dy="800" grid="1" gridSize="10" guides="1" tooltips="1" connect="1" arrows="1" fold="1" page="1" pageScale="1" pageWidth="1100" pageHeight="620" math="0" shadow="0">
+    <mxGraphModel dx="1400" dy="900" grid="1" gridSize="10" guides="1" tooltips="1" connect="1" arrows="1" fold="1" page="1" pageScale="1" pageWidth="1300" pageHeight="780" math="0" shadow="0">
       <root>
         <mxCell id="0" />
         <mxCell id="1" parent="0" />
 
-        <!-- 外枠 -->
-        <mxCell id="c-browser" value="PCブラウザ（フロントエンド）" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#1e1b2e;strokeColor=#a855f7;fontColor=#e9d5ff;verticalAlign=top;fontStyle=1;fontSize=14;" vertex="1" parent="1">
-          <mxGeometry x="40" y="40" width="260" height="360" as="geometry" />
-        </mxCell>
-        <mxCell id="c-server" value="アプリサーバー（Python 3.14 / FastAPI）" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#f5f5f5;strokeColor=#666666;verticalAlign=top;fontStyle=1;fontSize=14;" vertex="1" parent="1">
-          <mxGeometry x="380" y="40" width="300" height="360" as="geometry" />
-        </mxCell>
-        <mxCell id="c-aws" value="AWS（Amazon Bedrock）" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#fff7ed;strokeColor=#ea580c;dashed=1;verticalAlign=top;fontStyle=1;fontSize=14;" vertex="1" parent="1">
-          <mxGeometry x="760" y="40" width="260" height="360" as="geometry" />
-        </mxCell>
-
-        <!-- ブラウザ内 -->
-        <mxCell id="ui" value="画面UI（HTML/CSS）&lt;br&gt;テーマ入力・確認・改造" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#312e81;strokeColor=#818cf8;fontColor=#ffffff;" vertex="1" parent="1">
-          <mxGeometry x="60" y="80" width="220" height="56" as="geometry" />
-        </mxCell>
-        <mxCell id="scene3d" value="3D六角形鉛筆（Three.js）&lt;br&gt;転がし・技発動の演出" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#312e81;strokeColor=#818cf8;fontColor=#ffffff;" vertex="1" parent="1">
-          <mxGeometry x="60" y="164" width="220" height="56" as="geometry" />
-        </mxCell>
-        <mxCell id="battleui" value="バトル画面（JS）&lt;br&gt;HP表示・ログ・ターン進行" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#312e81;strokeColor=#818cf8;fontColor=#ffffff;" vertex="1" parent="1">
-          <mxGeometry x="60" y="248" width="220" height="56" as="geometry" />
-        </mxCell>
-
-        <!-- サーバー内 -->
-        <mxCell id="api" value="REST API（/api/*）" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#dbeafe;strokeColor=#2563eb;" vertex="1" parent="1">
-          <mxGeometry x="400" y="80" width="260" height="56" as="geometry" />
-        </mxCell>
-        <mxCell id="gen" value="バトエン生成・改造サービス&lt;br&gt;テーマ → キャラクター・6面技" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#dbeafe;strokeColor=#2563eb;" vertex="1" parent="1">
-          <mxGeometry x="400" y="164" width="260" height="56" as="geometry" />
-        </mxCell>
-        <mxCell id="engine" value="バトルエンジン&lt;br&gt;ターン制・ダメージ計算・CPU" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#dbeafe;strokeColor=#2563eb;" vertex="1" parent="1">
-          <mxGeometry x="400" y="248" width="260" height="56" as="geometry" />
-        </mxCell>
-        <mxCell id="session" value="セッションストア（MVP: インメモリ）" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#e5e7eb;strokeColor=#6b7280;" vertex="1" parent="1">
-          <mxGeometry x="400" y="332" width="260" height="56" as="geometry" />
-        </mxCell>
-
-        <!-- AWS内 -->
-        <mxCell id="claude" value="Claude（Bedrock）&lt;br&gt;バトエン定義・改造案をJSONで生成" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#ffedd5;strokeColor=#ea580c;spacingLeft=56;" vertex="1" parent="1">
-          <mxGeometry x="780" y="105" width="220" height="80" as="geometry" />
-        </mxCell>
-        <mxCell id="claude-icon" value="" style="sketch=0;outlineConnect=0;fontColor=#232F3E;gradientColor=none;fillColor=#01A88D;strokeColor=#ffffff;dashed=0;verticalLabelPosition=bottom;verticalAlign=top;align=center;html=1;fontSize=12;fontStyle=0;aspect=fixed;shape=mxgraph.aws4.resourceIcon;resIcon=mxgraph.aws4.bedrock;" vertex="1" parent="1">
-          <mxGeometry x="790" y="125" width="40" height="40" as="geometry" />
-        </mxCell>
-        <mxCell id="nova" value="Nova Canvas（Bedrock）&lt;br&gt;キャラクター画像を生成" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#ffedd5;strokeColor=#ea580c;spacingLeft=56;" vertex="1" parent="1">
-          <mxGeometry x="780" y="225" width="220" height="80" as="geometry" />
-        </mxCell>
-        <mxCell id="nova-icon" value="" style="sketch=0;outlineConnect=0;fontColor=#232F3E;gradientColor=none;fillColor=#01A88D;strokeColor=#ffffff;dashed=0;verticalLabelPosition=bottom;verticalAlign=top;align=center;html=1;fontSize=12;fontStyle=0;aspect=fixed;shape=mxgraph.aws4.resourceIcon;resIcon=mxgraph.aws4.bedrock;" vertex="1" parent="1">
-          <mxGeometry x="790" y="245" width="40" height="40" as="geometry" />
+        <!-- タイトル -->
+        <mxCell id="title" value="バトエン復活（Re-BATEN） アーキテクチャ図（2026-11-12 時点・実装済みの構成）" style="text;html=1;strokeColor=none;fillColor=none;align=left;verticalAlign=middle;fontSize=16;fontStyle=1;" vertex="1" parent="1">
+          <mxGeometry x="40" y="10" width="800" height="30" as="geometry" />
         </mxCell>
 
         <!-- 利用者 -->
         <mxCell id="player" value="プレイヤー" style="shape=umlActor;verticalLabelPosition=bottom;verticalAlign=top;html=1;outlineConnect=0;" vertex="1" parent="1">
-          <mxGeometry x="160" y="440" width="30" height="50" as="geometry" />
+          <mxGeometry x="40" y="290" width="30" height="50" as="geometry" />
+        </mxCell>
+        <mxCell id="browser" value="PCブラウザ&lt;br&gt;HTML / CSS / JavaScript&lt;br&gt;Three.js（3D鉛筆）" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#1e1b2e;strokeColor=#a855f7;fontColor=#e9d5ff;fontStyle=1;" vertex="1" parent="1">
+          <mxGeometry x="120" y="275" width="150" height="80" as="geometry" />
         </mxCell>
 
-        <!-- 将来のデプロイ案 -->
-        <mxCell id="deploy" value="デプロイ案（Amplify 案）：フロントは Amplify Hosting ／ API は API Gateway → Lambda（FastAPI）" style="rounded=1;whiteSpace=wrap;html=1;fillColor=none;strokeColor=#9ca3af;dashed=1;fontColor=#6b7280;verticalAlign=top;align=left;spacingLeft=12;spacingTop=6;" vertex="1" parent="1">
-          <mxGeometry x="380" y="420" width="640" height="160" as="geometry" />
-        </mxCell>
-        <mxCell id="deploy-amplify" value="Amplify Hosting&lt;br&gt;フロント配信・自動デプロイ" style="sketch=0;outlineConnect=0;fontColor=#232F3E;gradientColor=none;fillColor=#DD344C;strokeColor=#ffffff;dashed=0;verticalLabelPosition=bottom;verticalAlign=top;align=center;html=1;fontSize=12;fontStyle=0;aspect=fixed;shape=mxgraph.aws4.resourceIcon;resIcon=mxgraph.aws4.amplify;" vertex="1" parent="1">
-          <mxGeometry x="420" y="470" width="48" height="48" as="geometry" />
-        </mxCell>
-        <mxCell id="deploy-apigw" value="API Gateway&lt;br&gt;/api/*" style="sketch=0;outlineConnect=0;fontColor=#232F3E;gradientColor=none;fillColor=#E7157B;strokeColor=#ffffff;dashed=0;verticalLabelPosition=bottom;verticalAlign=top;align=center;html=1;fontSize=12;fontStyle=0;aspect=fixed;shape=mxgraph.aws4.resourceIcon;resIcon=mxgraph.aws4.api_gateway;" vertex="1" parent="1">
-          <mxGeometry x="560" y="470" width="48" height="48" as="geometry" />
-        </mxCell>
-        <mxCell id="deploy-lambda" value="Lambda&lt;br&gt;FastAPI（Mangum）" style="sketch=0;outlineConnect=0;fontColor=#232F3E;gradientColor=none;fillColor=#ED7100;strokeColor=#ffffff;dashed=0;verticalLabelPosition=bottom;verticalAlign=top;align=center;html=1;fontSize=12;fontStyle=0;aspect=fixed;shape=mxgraph.aws4.resourceIcon;resIcon=mxgraph.aws4.lambda;" vertex="1" parent="1">
-          <mxGeometry x="700" y="470" width="48" height="48" as="geometry" />
-        </mxCell>
-        <mxCell id="deploy-dynamodb" value="DynamoDB&lt;br&gt;セッション保存（将来）" style="sketch=0;outlineConnect=0;fontColor=#232F3E;gradientColor=none;fillColor=#C925D1;strokeColor=#ffffff;dashed=0;verticalLabelPosition=bottom;verticalAlign=top;align=center;html=1;fontSize=12;fontStyle=0;aspect=fixed;shape=mxgraph.aws4.resourceIcon;resIcon=mxgraph.aws4.dynamodb;" vertex="1" parent="1">
-          <mxGeometry x="840" y="470" width="48" height="48" as="geometry" />
+        <!-- AWS 東京 -->
+        <mxCell id="g-tokyo" value="AWS  ap-northeast-1（東京）" style="rounded=1;whiteSpace=wrap;html=1;fillColor=none;strokeColor=#232F3E;verticalAlign=top;align=left;spacingLeft=12;spacingTop=6;fontStyle=1;fontSize=14;" vertex="1" parent="1">
+          <mxGeometry x="320" y="60" width="640" height="520" as="geometry" />
         </mxCell>
 
-        <!-- 通信 -->
-        <mxCell id="e-player" value="ブラウザで操作" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;" edge="1" parent="1" source="player" target="c-browser">
+        <mxCell id="amplify" value="Amplify Hosting&lt;br&gt;battoen-web&lt;br&gt;（画面の配信）" style="sketch=0;outlineConnect=0;fontColor=#232F3E;gradientColor=none;fillColor=#DD344C;strokeColor=#ffffff;dashed=0;verticalLabelPosition=bottom;verticalAlign=top;align=center;html=1;fontSize=12;fontStyle=0;aspect=fixed;shape=mxgraph.aws4.resourceIcon;resIcon=mxgraph.aws4.amplify;" vertex="1" parent="1">
+          <mxGeometry x="360" y="276" width="48" height="48" as="geometry" />
+        </mxCell>
+        <mxCell id="apigw" value="API Gateway（HTTP API）&lt;br&gt;battoen-api" style="sketch=0;outlineConnect=0;fontColor=#232F3E;gradientColor=none;fillColor=#E7157B;strokeColor=#ffffff;dashed=0;verticalLabelPosition=bottom;verticalAlign=top;align=center;html=1;fontSize=12;fontStyle=0;aspect=fixed;shape=mxgraph.aws4.resourceIcon;resIcon=mxgraph.aws4.api_gateway;" vertex="1" parent="1">
+          <mxGeometry x="530" y="276" width="48" height="48" as="geometry" />
+        </mxCell>
+        <mxCell id="lambda" value="Lambda: battoen-api&lt;br&gt;FastAPI + Mangum&lt;br&gt;Python 3.14 / 512MB / 60秒" style="sketch=0;outlineConnect=0;fontColor=#232F3E;gradientColor=none;fillColor=#ED7100;strokeColor=#ffffff;dashed=0;verticalLabelPosition=bottom;verticalAlign=top;align=center;html=1;fontSize=12;fontStyle=0;aspect=fixed;shape=mxgraph.aws4.resourceIcon;resIcon=mxgraph.aws4.lambda;" vertex="1" parent="1">
+          <mxGeometry x="700" y="276" width="48" height="48" as="geometry" />
+        </mxCell>
+        <mxCell id="ddb" value="DynamoDB&lt;br&gt;battoen-state&lt;br&gt;（バトエン・対戦の保存）" style="sketch=0;outlineConnect=0;fontColor=#232F3E;gradientColor=none;fillColor=#C925D1;strokeColor=#ffffff;dashed=0;verticalLabelPosition=bottom;verticalAlign=top;align=center;html=1;fontSize=12;fontStyle=0;aspect=fixed;shape=mxgraph.aws4.resourceIcon;resIcon=mxgraph.aws4.dynamodb;" vertex="1" parent="1">
+          <mxGeometry x="840" y="110" width="48" height="48" as="geometry" />
+        </mxCell>
+        <mxCell id="claude" value="Amazon Bedrock&lt;br&gt;Claude Haiku 5.5&lt;br&gt;jp.anthropic.claude-haiku-5-5&lt;br&gt;（生成・改造）" style="sketch=0;outlineConnect=0;fontColor=#232F3E;gradientColor=none;fillColor=#01A88D;strokeColor=#ffffff;dashed=0;verticalLabelPosition=bottom;verticalAlign=top;align=center;html=1;fontSize=12;fontStyle=0;aspect=fixed;shape=mxgraph.aws4.resourceIcon;resIcon=mxgraph.aws4.bedrock;" vertex="1" parent="1">
+          <mxGeometry x="840" y="440" width="48" height="48" as="geometry" />
+        </mxCell>
+        <mxCell id="iam" value="IAM ロール battoen-api-role&lt;br&gt;・DynamoDB GetItem / PutItem&lt;br&gt;・Bedrock InvokeModel（Claude）&lt;br&gt;・Bedrock InvokeModel（us-west-2 の&lt;br&gt;　Stable Image Core のみ）" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#f3f4f6;strokeColor=#6b7280;fontSize=11;align=left;spacingLeft=8;" vertex="1" parent="1">
+          <mxGeometry x="660" y="460" width="150" height="90" as="geometry" />
+        </mxCell>
+
+        <!-- AWS オレゴン -->
+        <mxCell id="g-oregon" value="AWS  us-west-2（オレゴン）&lt;br&gt;※ 東京に画像生成モデルが無いため" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#fff7ed;strokeColor=#ea580c;verticalAlign=top;align=left;spacingLeft=12;spacingTop=6;fontStyle=1;fontSize=13;" vertex="1" parent="1">
+          <mxGeometry x="1010" y="200" width="250" height="250" as="geometry" />
+        </mxCell>
+        <mxCell id="image" value="Amazon Bedrock&lt;br&gt;Stable Image Core 1.0" style="sketch=0;outlineConnect=0;fontColor=#232F3E;gradientColor=none;fillColor=#01A88D;strokeColor=#ffffff;dashed=0;verticalLabelPosition=bottom;verticalAlign=top;align=center;html=1;fontSize=12;fontStyle=1;aspect=fixed;shape=mxgraph.aws4.resourceIcon;resIcon=mxgraph.aws4.bedrock;" vertex="1" parent="1">
+          <mxGeometry x="1111" y="276" width="48" height="48" as="geometry" />
+        </mxCell>
+        <mxCell id="image-note" value="stability.stable-image-core-v1:1&lt;br&gt;1枚 $0.04 ／ JPEG（約0.5MB）&lt;br&gt;※ AWS Marketplace 経由。初回のみ&lt;br&gt;　Marketplace 権限のあるユーザーが有効化" style="text;html=1;strokeColor=none;fillColor=none;align=left;verticalAlign=top;fontSize=11;" vertex="1" parent="1">
+          <mxGeometry x="1025" y="365" width="225" height="70" as="geometry" />
+        </mxCell>
+
+        <!-- GitHub / CI/CD -->
+        <mxCell id="repo" value="GitHub&lt;br&gt;TetsuSuzu/Re-BATEN&lt;br&gt;（main への push）" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#24292f;strokeColor=#24292f;fontColor=#ffffff;fontStyle=1;" vertex="1" parent="1">
+          <mxGeometry x="40" y="640" width="170" height="70" as="geometry" />
+        </mxCell>
+        <mxCell id="actions" value="GitHub Actions（Deploy）&lt;br&gt;pytest → Lambda 配備 → Amplify 配備&lt;br&gt;OIDC で IAM ロール kiro-2026 を引き受ける" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#dbeafe;strokeColor=#2563eb;fontStyle=1;" vertex="1" parent="1">
+          <mxGeometry x="300" y="640" width="320" height="70" as="geometry" />
+        </mxCell>
+
+        <!-- 凡例 -->
+        <mxCell id="legend" value="凡例：実線＝実行時の通信　橙の太線＝今回追加した画像生成　破線＝CI/CD（配備）" style="text;html=1;strokeColor=none;fillColor=none;align=left;verticalAlign=middle;fontSize=11;fontColor=#6b7280;" vertex="1" parent="1">
+          <mxGeometry x="680" y="650" width="560" height="30" as="geometry" />
+        </mxCell>
+
+        <!-- 通信（実行時） -->
+        <mxCell id="e1" value="ブラウザで操作" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;" edge="1" parent="1" source="player" target="browser">
           <mxGeometry relative="1" as="geometry" />
         </mxCell>
-        <mxCell id="e-ui-api" value="HTTP / JSON" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;" edge="1" parent="1" source="ui" target="api">
+        <mxCell id="e2" value="画面の取得／&lt;br&gt;/api/* の呼び出し" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;" edge="1" parent="1" source="browser" target="amplify">
           <mxGeometry relative="1" as="geometry" />
         </mxCell>
-        <mxCell id="e-battle-api" value="ロール・攻撃結果の取得" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;" edge="1" parent="1" source="battleui" target="api">
+        <mxCell id="e3" value="/api/* を転送&lt;br&gt;（Amplify の rewrite）" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;" edge="1" parent="1" source="amplify" target="apigw">
           <mxGeometry relative="1" as="geometry" />
         </mxCell>
-        <mxCell id="e-api-gen" value="" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;" edge="1" parent="1" source="api" target="gen">
+        <mxCell id="e4" value="" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;" edge="1" parent="1" source="apigw" target="lambda">
           <mxGeometry relative="1" as="geometry" />
         </mxCell>
-        <mxCell id="e-api-engine" value="" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;" edge="1" parent="1" source="api" target="engine">
+        <mxCell id="e5" value="状態の保存・取得（JSON）" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;" edge="1" parent="1" source="lambda" target="ddb">
           <mxGeometry relative="1" as="geometry" />
         </mxCell>
-        <mxCell id="e-gen-claude" value="定義生成・改造（JSON）" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;" edge="1" parent="1" source="gen" target="claude">
+        <mxCell id="e6" value="生成・改造（converse）" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;" edge="1" parent="1" source="lambda" target="claude">
           <mxGeometry relative="1" as="geometry" />
         </mxCell>
-        <mxCell id="e-gen-nova" value="画像生成" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;" edge="1" parent="1" source="gen" target="nova">
+        <mxCell id="e7" value="画像生成（invoke_model）&lt;br&gt;POST /api/battle-pencils/{id}/image" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;strokeColor=#ea580c;strokeWidth=3;fontStyle=1;fontColor=#c2410c;" edge="1" parent="1" source="lambda" target="image">
           <mxGeometry relative="1" as="geometry" />
         </mxCell>
-        <mxCell id="e-engine-session" value="対戦状態の保存" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;" edge="1" parent="1" source="engine" target="session">
+
+        <!-- CI/CD -->
+        <mxCell id="d1" value="" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;dashed=1;" edge="1" parent="1" source="repo" target="actions">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="d2" value="update-function-code" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;dashed=1;" edge="1" parent="1" source="actions" target="lambda">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="d3" value="create-deployment（zip）" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;dashed=1;" edge="1" parent="1" source="actions" target="amplify">
           <mxGeometry relative="1" as="geometry" />
         </mxCell>
       </root>
