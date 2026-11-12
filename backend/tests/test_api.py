@@ -76,3 +76,37 @@ def test_revise_keeps_pencil_when_ai_fails(monkeypatch):
     before = client.post(f"/api/battle-pencils/{pencil_id}/revise", json={"instruction": "強くして"})
     assert before.status_code == 200
     assert before.json()["pencil"]["name"] == "校長先生ペンシル"
+
+
+# ---- Bug condition exploration (pencil-sharpen-remodel-limit, Property 1) ----
+# 未修正コードでは失敗する（失敗がバグの存在を示す）。Validates: Requirements 1.6, 2.6
+
+
+def _success_invoke(system: str, prompt: str) -> str:
+    import json
+
+    from app.presets import DEFAULT_PENCIL
+
+    data = DEFAULT_PENCIL.model_dump()
+    data["name"] = "改造済みペンシル"
+    return json.dumps(data, ensure_ascii=False)
+
+
+def test_revise_ai_failure_does_not_consume_count(monkeypatch):
+    monkeypatch.setattr(ai, "bedrock_invoke", _no_network)
+    pencil_id = client.post("/api/battle-pencils", json={"theme": "x"}).json()["id"]
+    res = client.post(f"/api/battle-pencils/{pencil_id}/revise", json={"instruction": "強くして"})
+    assert res.status_code == 200
+    assert res.json()["revise_count"] == 0
+
+
+def test_revise_succeeds_after_three_ai_failures(monkeypatch):
+    monkeypatch.setattr(ai, "bedrock_invoke", _no_network)
+    pencil_id = client.post("/api/battle-pencils", json={"theme": "x"}).json()["id"]
+    for _ in range(3):
+        client.post(f"/api/battle-pencils/{pencil_id}/revise", json={"instruction": "強くして"})
+
+    monkeypatch.setattr(ai, "bedrock_invoke", _success_invoke)
+    res = client.post(f"/api/battle-pencils/{pencil_id}/revise", json={"instruction": "強くして"})
+    assert res.status_code == 200
+    assert res.json()["revise_count"] == 1

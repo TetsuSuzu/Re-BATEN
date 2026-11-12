@@ -215,6 +215,52 @@ h1, h2 {
   flex-wrap: wrap;
 }
 
+.text-input:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+
+.pencil-length-wrap {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  width: 100%;
+  max-width: 420px;
+  font-size: 0.9rem;
+}
+
+.pencil-length-bar {
+  position: relative;
+  flex: 1;
+  height: 12px;
+  background: #1f1b38;
+  border: 1px solid var(--line);
+  border-radius: 999px;
+  overflow: hidden;
+}
+
+.pencil-length-fill {
+  height: 100%;
+  width: 100%;
+  background: linear-gradient(90deg, var(--neon), var(--neon-2));
+  transition: width 0.4s ease;
+}
+
+.pencil-length-segments {
+  position: absolute;
+  inset: 0;
+  display: flex;
+}
+
+.pencil-length-segments span {
+  flex: 1;
+  border-right: 1px solid var(--line);
+}
+
+.pencil-length-segments span:last-child {
+  border-right: none;
+}
+
 .hp-row {
   display: grid;
   grid-template-columns: 1fr 1fr;

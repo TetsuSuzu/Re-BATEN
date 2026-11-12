@@ -48,23 +48,34 @@ def generate_pencil(theme: str, invoke: InvokeFn | None = None) -> Pencil:
     return _ask_with_retry(SYSTEM_PROMPT, prompt, invoke, fallback=DEFAULT_PENCIL)
 
 
-def revise_pencil(pencil: Pencil, instruction: str, invoke: InvokeFn | None = None) -> Pencil:
-    """自然言語の指示でバトエンを改造する。失敗時は元のバトエンを返す。"""
+def try_revise_pencil(
+    pencil: Pencil, instruction: str, invoke: InvokeFn | None = None
+) -> Pencil | None:
+    """自然言語の指示でバトエンを改造する。AIが失敗した場合は None を返す。"""
     invoke = invoke or bedrock_invoke
     current = json.dumps(pencil.model_dump(), ensure_ascii=False)
     prompt = f"現在のバトエン：\n{current}\n\n指示：{instruction}"
-    return _ask_with_retry(REVISE_PROMPT, prompt, invoke, fallback=pencil)
+    return _try_ask(REVISE_PROMPT, prompt, invoke)
 
 
-def _ask_with_retry(system: str, prompt: str, invoke: InvokeFn, fallback: Pencil) -> Pencil:
-    # JSONとして解析できない場合は1回だけ再生成し、それでも失敗したら fallback を返す。
+def revise_pencil(pencil: Pencil, instruction: str, invoke: InvokeFn | None = None) -> Pencil:
+    """自然言語の指示でバトエンを改造する。失敗時は元のバトエンを返す。"""
+    return try_revise_pencil(pencil, instruction, invoke) or pencil
+
+
+def _try_ask(system: str, prompt: str, invoke: InvokeFn) -> Pencil | None:
+    # JSONとして解析できない場合は1回だけ再生成し、それでも失敗したら None を返す。
     for attempt in range(2):
         try:
             text = invoke(system, prompt)
             return normalize_pencil(_extract_json(text))
-        except Exception as error:  # 外部呼び出しの失敗はすべてフォールバックへ
+        except Exception as error:  # 外部呼び出しの失敗はすべて None へ
             logger.warning("バトエン生成に失敗（%d回目）: %s", attempt + 1, error)
-    return fallback
+    return None
+
+
+def _ask_with_retry(system: str, prompt: str, invoke: InvokeFn, fallback: Pencil) -> Pencil:
+    return _try_ask(system, prompt, invoke) or fallback
 
 
 def _extract_json(text: str) -> dict:

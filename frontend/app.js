@@ -198,6 +198,35 @@ let pencilId = null;
 let pencil = null;
 let battleId = null;
 let battle = null;
+let reviseCount = 0;
+let maxReviseCount = 3;
+const REVISE_PLACEHOLDER = "例：もっと強そうにして";
+
+// 改造回数の状態を画面に反映する（残り表示・長さインジケーター・ボタン/入力欄の有効無効）
+function renderReviseState() {
+  const remaining = Math.max(maxReviseCount - reviseCount, 0);
+  const ratio = maxReviseCount > 0 ? remaining / maxReviseCount : 0;
+  document.getElementById("pencil-length-count").textContent = `残り${remaining}回`;
+  document.getElementById("pencil-length-fill").style.width = `${ratio * 100}%`;
+
+  const segments = document.getElementById("pencil-length-segments");
+  segments.innerHTML = "";
+  for (let i = 0; i < maxReviseCount; i++) {
+    segments.appendChild(document.createElement("span"));
+  }
+
+  const exhausted = remaining <= 0;
+  const input = document.getElementById("revise-input");
+  document.getElementById("revise-btn").disabled = exhausted;
+  input.disabled = exhausted;
+  input.placeholder = exhausted ? "改造の上限に達しました" : REVISE_PLACEHOLDER;
+}
+
+function applyReviseState(data) {
+  reviseCount = data.revise_count ?? 0;
+  maxReviseCount = data.max_revise_count ?? 3;
+  renderReviseState();
+}
 
 // ---- S-02：生成 ----
 document.getElementById("generate-btn").addEventListener("click", async () => {
@@ -208,6 +237,8 @@ document.getElementById("generate-btn").addEventListener("click", async () => {
   );
   if (!data) return;
   pencilId = data.id;
+  document.getElementById("revise-input").value = "";
+  applyReviseState(data);
   setPencil(data.pencil);
   show("screen-confirm");
 });
@@ -267,6 +298,7 @@ function renderFaces(faces, hitFace = null) {
 }
 
 document.getElementById("revise-btn").addEventListener("click", async () => {
+  if (maxReviseCount - reviseCount <= 0) return toast("これ以上改造できません");
   const instruction = document.getElementById("revise-input").value.trim();
   if (!instruction) return toast("改造の指示を入力してください");
   const data = await withLoading(() =>
@@ -277,6 +309,7 @@ document.getElementById("revise-btn").addEventListener("click", async () => {
   );
   if (!data) return;
   document.getElementById("revise-input").value = "";
+  applyReviseState(data);
   setPencil(data.pencil);
 });
 
@@ -426,7 +459,7 @@ document.getElementById("swap-btn").addEventListener("click", () =>
         battle.player = res.player;
         appendLog([res.message]);
       },
-      revealCpu: () => {},
+      revealCpu: () => { },
     }
   )
 );
@@ -437,7 +470,7 @@ document.getElementById("surrender-btn").addEventListener("click", () =>
     {
       cpuActs: false,
       revealPlayer: (res) => appendLog([res.message]),
-      revealCpu: () => {},
+      revealCpu: () => { },
     }
   )
 );

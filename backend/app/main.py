@@ -94,9 +94,12 @@ def revise_pencil(pencil_id: str, body: RevisionIn) -> dict:
             status_code=409,
             detail=f"改造は最大{MAX_REVISE_COUNT}回までです。鉛筆が短くなりすぎました！",
         )
-    pencil = ai.revise_pencil(pencil, body.instruction)
-    revise_count += 1
-    _save_pencil(pencil_id, pencil, revise_count=revise_count)
+    revised = ai.try_revise_pencil(pencil, body.instruction)
+    if revised is not None:
+        # 成功時のみ改造回数を消費して保存する（AI失敗時は据え置き）
+        pencil = revised
+        revise_count += 1
+        _save_pencil(pencil_id, pencil, revise_count=revise_count)
     return {
         "id": pencil_id,
         "pencil": pencil.model_dump(),
