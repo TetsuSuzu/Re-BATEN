@@ -40,3 +40,9 @@ def test_generate_retries_then_falls_back(monkeypatch):
     pencil = ai.generate_pencil("x", invoke=bad)
     assert len(calls) == 2
     assert pencil == DEFAULT_PENCIL
+
+
+def test_revise_prompt_asks_to_rename_changed_faces():
+    # 改造で技名が変わるよう、プロンプトで指示していること（要件②）
+    assert "技名" in ai.REVISE_PROMPT
+    assert "新しく付け直す" in ai.REVISE_PROMPT

@@ -56,6 +56,7 @@ const TYPE_LABEL = { attack: "攻撃", heal: "回復", miss: "ミス", boost: "�
 const UP = new THREE.Vector3(0, 1, 0);
 const LENGTH = 3.2;
 const RADIUS = 0.36;
+const SHAVE_STEP = 0.15; // 改造1回あたりに短くなる割合（3回で約55%の長さ）
 
 class PencilView {
   constructor() {
@@ -63,8 +64,9 @@ class PencilView {
     this.renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
     this.scene = new THREE.Scene();
     this.camera = new THREE.PerspectiveCamera(40, 1, 0.1, 100);
-    this.camera.position.set(0, 1.4, 6);
-    this.camera.lookAt(0, 0, 0);
+    // 机の上の鉛筆を、斜め上から見下ろす画角
+    this.camera.position.set(0, 3.0, 5.2);
+    this.camera.lookAt(0, -0.1, 0);
 
     this.scene.add(new THREE.AmbientLight(0xffffff, 0.6));
     const key = new THREE.DirectionalLight(0xffffff, 1.0);
@@ -80,6 +82,7 @@ class PencilView {
     this.body = new THREE.Group();
     this.pivot.add(this.body);
     this.body.rotation.z = Math.PI / 2;
+    this.length = LENGTH;
     this.buildBody();
 
     this.faceNormals = Array.from({ length: 6 }, (_, i) => {
@@ -91,7 +94,21 @@ class PencilView {
     this.render();
   }
 
+  // 改造（削る）のたびに鉛筆を短くする。count は改造した回数
+  setShave(count) {
+    const length = LENGTH * Math.max(0.4, 1 - SHAVE_STEP * count);
+    if (Math.abs(length - this.length) < 1e-6) return;
+    this.length = length;
+    for (const child of [...this.body.children]) {
+      child.geometry?.dispose();
+      this.body.remove(child);
+    }
+    this.buildBody();
+    this.render();
+  }
+
   buildBody() {
+    const LENGTH = this.length;
     const wood = new THREE.MeshStandardMaterial({ color: 0xffd23f, roughness: 0.5, metalness: 0.05 });
     const tipWood = new THREE.MeshStandardMaterial({ color: 0xf3e3c3, roughness: 0.7 });
     const lead = new THREE.MeshStandardMaterial({ color: 0x1f1b2e, roughness: 0.4, metalness: 0.2 });
@@ -132,6 +149,10 @@ class PencilView {
     if (!w || !h) return;
     this.renderer.setSize(w, h, false);
     this.camera.aspect = w / h;
+    // 幅の狭い枠（対戦画面の左右）では、鉛筆が切れないようにカメラを引く
+    const k = this.camera.aspect < 2 ? 1.35 : 1;
+    this.camera.position.set(0, 3.0 * k, 5.2 * k);
+    this.camera.lookAt(0, -0.1, 0);
     this.camera.updateProjectionMatrix();
   }
 
@@ -179,15 +200,22 @@ class PencilView {
 }
 
 const pencilView = new PencilView();
-window.addEventListener("resize", () => {
-  pencilView.resize();
-  pencilView.render();
-});
+const cpuView = new PencilView(); // 対戦画面の相手側
+// 非表示の画面にいる間は枠の大きさが 0 なので、画面を表示した後に呼び直す
+function refreshViews() {
+  for (const view of [pencilView, cpuView]) {
+    view.resize();
+    view.render();
+  }
+}
+window.addEventListener("resize", refreshViews);
 // 浮遊感（ゆっくり上下する）。面の向きは変えないので、転がし後の姿勢はずれない
 function idle() {
-  if (!pencilView.rolling) {
-    pencilView.pivot.position.y = Math.sin(performance.now() / 1200) * 0.06;
-    pencilView.render();
+  for (const [view, phase] of [[pencilView, 0], [cpuView, 600]]) {
+    if (!view.rolling && view.mounted) {
+      view.pivot.position.y = Math.sin((performance.now() + phase) / 1200) * 0.06;
+      view.render();
+    }
   }
   requestAnimationFrame(idle);
 }
@@ -198,6 +226,10 @@ let pencilId = null;
 let pencil = null;
 let battleId = null;
 let battle = null;
+let reviseCount = 0;
+let maxRevise = 3;
+let artUrl = null; // 生成したキャラクターのイラスト（data URL）
+let artToken = 0; // 古い生成結果が後から届いたときに捨てるための番号
 
 // ---- S-02：生成 ----
 document.getElementById("generate-btn").addEventListener("click", async () => {
@@ -208,67 +240,135 @@ document.getElementById("generate-btn").addEventListener("click", async () => {
   );
   if (!data) return;
   pencilId = data.id;
+  reviseCount = data.revise_count ?? 0;
+  maxRevise = data.max_revise_count ?? 3;
+  artToken++;
+  setArt(null);
   setPencil(data.pencil);
   show("screen-confirm");
+  refreshViews();
+  if (autoArt()) requestArt();
 });
 
 // ---- S-03：確認・改造 ----
-function setPencil(p) {
+function setPencil(p, { prev = null } = {}) {
   pencil = p;
   document.getElementById("pencil-name").textContent = p.name;
   document.getElementById("char-name").textContent = p.character.name;
   document.getElementById("char-desc").textContent = p.character.description;
-  resetImage();
-  renderFaces(p.faces);
+  const changed = renderFaces(p.faces, { prev });
+  renderLength();
   pencilView.mount(document.getElementById("stage-confirm"));
+  pencilView.setShave(reviseCount);
   pencilView.showFace(1);
+  return changed;
 }
 
-// 画像生成（Bedrock us-west-2 / Stable Image Core）。保存はされないので生成のたびに取得する。
-function resetImage() {
-  document.getElementById("char-image").hidden = true;
-  document.getElementById("char-canvas").hidden = false;
-  document.getElementById("image-btn").textContent = "イラストを生成";
+// 鉛筆の長さ（残りの改造回数）。改造するたびに短くなる
+function renderLength() {
+  const left = Math.max(0, maxRevise - reviseCount);
+  document.getElementById("pencil-length-fill").style.width = `${(left / maxRevise) * 100}%`;
+  document.getElementById("pencil-length-count").textContent = `残り${left}回`;
+  const seg = document.getElementById("pencil-length-segments");
+  seg.replaceChildren();
+  for (let i = 0; i < maxRevise; i++) seg.appendChild(document.createElement("i"));
+  document.getElementById("revise-btn").disabled = left === 0;
 }
 
-document.getElementById("image-btn").addEventListener("click", async () => {
-  const data = await withLoading(() =>
-    api(`/api/battle-pencils/${pencilId}/image`, { method: "POST" })
-  );
-  if (!data) return;
-  const url = data.image;
-  if (!url) return toast("画像を取得できませんでした");
-  const img = document.getElementById("char-image");
-  img.src = url;
-  img.hidden = false;
-  document.getElementById("char-canvas").hidden = true;
-  document.getElementById("image-btn").textContent = "再生成";
-});
+// キャラクターのイラスト（Bedrock us-west-2 / Stable Image Core）。保存はされない
+const autoArt = () => document.getElementById("auto-art").checked;
 
-function renderFaces(faces, hitFace = null) {
+function setArt(url) {
+  artUrl = url;
+  const stage = document.getElementById("stage-confirm");
+  if (url) {
+    stage.style.setProperty("--art", `url("${url}")`);
+    stage.classList.add("has-art");
+  } else {
+    stage.style.removeProperty("--art");
+    stage.classList.remove("has-art");
+  }
+}
+
+function setArtStatus(text) {
+  const el = document.getElementById("art-status");
+  el.textContent = text;
+  el.hidden = !text;
+}
+
+async function requestArt() {
+  const token = ++artToken;
+  const id = pencilId;
+  const btn = document.getElementById("image-btn");
+  btn.disabled = true;
+  setArtStatus("イラストを生成中…（数秒かかります）");
+  try {
+    const data = await api(`/api/battle-pencils/${id}/image`, { method: "POST" });
+    if (token !== artToken) return; // 新しい要求が出ているので捨てる
+    setArt(data.image);
+    setArtStatus("");
+  } catch (error) {
+    if (token !== artToken) return;
+    setArtStatus("イラストを生成できませんでした。「イラストを再生成」で再試行できます");
+  } finally {
+    if (token === artToken) btn.disabled = false;
+  }
+}
+
+document.getElementById("image-btn").addEventListener("click", requestArt);
+
+const faceLabel = (f) => `${TYPE_LABEL[f.type]}${f.type === "miss" ? "" : `（${f.power}）`}`;
+
+// 改造前後の違いを文章にする。変わっていなければ null
+function faceDiff(before, after) {
+  const parts = [];
+  if (before.name !== after.name) parts.push(`${before.name} → ${after.name}`);
+  if (before.type !== after.type || before.power !== after.power) {
+    let line = `${faceLabel(before)} → ${faceLabel(after)}`;
+    if (before.type === after.type && before.type !== "miss") {
+      const d = after.power - before.power;
+      line += d > 0 ? `　▲${d}` : `　▼${-d}`;
+    }
+    parts.push(line);
+  }
+  if (!parts.length && before.text !== after.text) parts.push("説明を変更");
+  return parts.length ? parts.join(" ／ ") : null;
+}
+
+// 面の一覧を描く。prev があれば、変わった面に「改」を付けて差分を示す。変わった面の数を返す
+function renderFaces(faces, { hitFace = null, prev = null } = {}) {
   const list = document.getElementById("faces");
   list.innerHTML = "";
+  let changed = 0;
   for (const f of faces) {
+    const before = prev?.faces.find((x) => x.face === f.face);
+    const diff = before ? faceDiff(before, f) : null;
+    if (diff) changed++;
     const li = document.createElement("div");
-    li.className = "face" + (hitFace === f.face ? " hit" : "");
+    li.className = "face" + (hitFace === f.face ? " hit" : "") + (diff ? " changed" : "");
     li.dataset.face = f.face;
     const power = f.type === "miss" ? "" : `（${f.power}）`;
     li.innerHTML = `
       <div class="face-head">
         <span class="face-no">${f.face}</span>
         <span class="face-name"></span>
+        ${diff ? '<span class="changed-tag">改</span>' : ""}
         <span class="badge ${f.type}">${TYPE_LABEL[f.type]}${power}</span>
       </div>
-      <p class="face-text"></p>`;
+      <p class="face-text"></p>
+      ${diff ? '<p class="face-diff"></p>' : ""}`;
     li.querySelector(".face-name").textContent = f.name;
     li.querySelector(".face-text").textContent = f.text;
+    if (diff) li.querySelector(".face-diff").textContent = diff;
     list.appendChild(li);
   }
+  return changed;
 }
 
 document.getElementById("revise-btn").addEventListener("click", async () => {
   const instruction = document.getElementById("revise-input").value.trim();
   if (!instruction) return toast("改造の指示を入力してください");
+  const before = pencil;
   const data = await withLoading(() =>
     api(`/api/battle-pencils/${pencilId}/revise`, {
       method: "POST",
@@ -277,7 +377,11 @@ document.getElementById("revise-btn").addEventListener("click", async () => {
   );
   if (!data) return;
   document.getElementById("revise-input").value = "";
-  setPencil(data.pencil);
+  reviseCount = data.revise_count ?? reviseCount + 1;
+  maxRevise = data.max_revise_count ?? maxRevise;
+  const changed = setPencil(data.pencil, { prev: before });
+  if (!changed) toast("技に変化はありませんでした（AIが元のまま返しました）");
+  if (autoArt()) requestArt(); // 改造後のキャラクターに合わせてイラストも作り直す
 });
 
 // ---- S-04：対戦 ----
@@ -288,20 +392,44 @@ document.getElementById("start-btn").addEventListener("click", async () => {
   if (!data) return;
   battle = data;
   battleId = data.id;
-  document.getElementById("cpu-fighter-name").textContent = data.cpu.character.name;
+  document.getElementById("cpu-fighter-name").textContent = data.cpu.name;
+  fillFighter("player", data.player, artUrl);
+  fillFighter("cpu", data.cpu, null);
   document.getElementById("battle-log").innerHTML = "";
   document.getElementById("roll-result-player").hidden = true;
   document.getElementById("roll-result-cpu").hidden = true;
   pencilView.mount(document.getElementById("stage-battle-player"));
+  pencilView.setShave(reviseCount); // 削った分だけ短い鉛筆で戦う
   pencilView.showFace(1);
+  cpuView.mount(document.getElementById("stage-battle-cpu"));
+  cpuView.showFace(1);
   setBanner("あなたのターン！", "player");
   renderBattle();
   show("screen-battle");
+  refreshViews();
 });
 
 // 対戦中の状態。busy の間はコマンドを受け付けない（ターンの区切りを守るため）
 let busy = false;
 const sleep = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
+
+// 対戦画面のキャラクター表示（イラストがあれば丸いアイコンに使う）
+function fillFighter(side, p, art) {
+  const box = document.getElementById(`${side}-char-mini`);
+  box.replaceChildren();
+  const avatar = document.createElement("div");
+  avatar.className = "avatar";
+  if (art) avatar.style.backgroundImage = `url("${art}")`;
+  else avatar.textContent = p.character.name.slice(0, 1);
+  const text = document.createElement("div");
+  text.className = "char-text";
+  const name = document.createElement("strong");
+  name.textContent = p.character.name;
+  const desc = document.createElement("span");
+  desc.textContent = p.character.description;
+  text.append(name, desc);
+  box.append(avatar, text);
+}
 
 function renderBattle() {
   setHp("player", battle.player_hp);
@@ -341,8 +469,8 @@ async function takeAction(request, { cpuActs, revealPlayer, revealCpu }) {
     if (cpuActs) {
       await sleep(700);
       setBanner("CPUのターン", "cpu");
-      await sleep(1000);
-      revealCpu(res);
+      await sleep(600);
+      await revealCpu(res);
       await sleep(900);
     }
     applyState(res);
@@ -383,7 +511,8 @@ document.getElementById("roll-btn").addEventListener("click", () =>
       await pencilView.roll(res.player.face);
       showRollRow("player", res.player);
     },
-    revealCpu: (res) => {
+    revealCpu: async (res) => {
+      await cpuView.roll(res.cpu.face); // 相手の鉛筆も転がす
       showRollRow("cpu", res.cpu);
       appendLog(res.log);
     },
@@ -424,6 +553,9 @@ document.getElementById("swap-btn").addEventListener("click", () =>
       cpuActs: false,
       revealPlayer: (res) => {
         battle.player = res.player;
+        fillFighter("player", res.player, null); // 交換後の鉛筆にはイラストが無い
+        pencilView.setShave(0);
+        pencilView.showFace(1);
         appendLog([res.message]);
       },
       revealCpu: () => {},

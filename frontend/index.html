@@ -33,20 +33,22 @@
 
     <!-- S-03 バトエン確認・改造 -->
     <section id="screen-confirm" class="screen">
-      <!-- キャラクター表示エリア（鉛筆 + キャラクター画像を並列配置） -->
-      <div class="confirm-stage-row">
-        <!-- キャラクターイメージ（Canvas生成のアート） -->
-        <div class="char-card" id="char-card">
-          <canvas id="char-canvas" class="char-canvas"></canvas>
-          <img id="char-image" class="char-image" alt="生成されたキャラクターイラスト" hidden />
-          <button id="image-btn" class="btn ghost" type="button">イラストを生成</button>
-          <div class="char-info">
-            <div class="char-name" id="char-name">―</div>
-            <div class="char-desc" id="char-desc"></div>
-          </div>
-        </div>
-        <!-- 3D鉛筆 -->
-        <div id="stage-confirm" class="stage confirm-stage"></div>
+      <!-- キャラクター名・説明 -->
+      <div class="char-caption">
+        <div class="char-name" id="char-name">―</div>
+        <div class="char-desc" id="char-desc"></div>
+      </div>
+
+      <!-- 3D鉛筆。背景に、生成したキャラクターのイラストを表示する -->
+      <div id="stage-confirm" class="stage confirm-stage"></div>
+
+      <div class="art-tools">
+        <label class="art-auto">
+          <input type="checkbox" id="auto-art" checked />
+          生成・改造のたびにイラストも自動で作る（1枚 約$0.04）
+        </label>
+        <button id="image-btn" class="btn ghost" type="button">イラストを再生成</button>
+        <span id="art-status" class="hint" hidden></span>
       </div>
 
       <h2 id="pencil-name">―</h2>
