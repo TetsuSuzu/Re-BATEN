@@ -1,0 +1,217 @@
+{
+  "pbtResults": {},
+  "executionHistory": {
+    "1.1 `frontend/` にテスト環境を追加する": [
+      {
+        "executionId": "0730f6f5-e727-4d8f-9e0c-35cdc1448b0a",
+        "chatSessionId": "sess_016c57a9-0fcc-46c5-b4e4-c7f3a9da3f2f",
+        "timestamp": 1794729635947
+      },
+      {
+        "executionId": "0730f6f5-e727-4d8f-9e0c-35cdc1448b0a",
+        "chatSessionId": "sess_016c57a9-0fcc-46c5-b4e4-c7f3a9da3f2f",
+        "timestamp": 1794729647798
+      },
+      {
+        "executionId": "0730f6f5-e727-4d8f-9e0c-35cdc1448b0a",
+        "chatSessionId": "sess_016c57a9-0fcc-46c5-b4e4-c7f3a9da3f2f",
+        "timestamp": 1794730084224
+      }
+    ],
+    "1.2 `frontend/battle-plan.js` に `roll` 用の純粋ロジックを実装する": [
+      {
+        "executionId": "0730f6f5-e727-4d8f-9e0c-35cdc1448b0a",
+        "chatSessionId": "sess_016c57a9-0fcc-46c5-b4e4-c7f3a9da3f2f",
+        "timestamp": 1794729636422
+      },
+      {
+        "executionId": "0730f6f5-e727-4d8f-9e0c-35cdc1448b0a",
+        "chatSessionId": "sess_016c57a9-0fcc-46c5-b4e4-c7f3a9da3f2f",
+        "timestamp": 1794730087995
+      },
+      {
+        "executionId": "0730f6f5-e727-4d8f-9e0c-35cdc1448b0a",
+        "chatSessionId": "sess_016c57a9-0fcc-46c5-b4e4-c7f3a9da3f2f",
+        "timestamp": 1794730158965
+      }
+    ],
+    "2.1 `planTurn` に `use_item` / `swap_pencil` / `surrender` を追加する": [
+      {
+        "executionId": "0730f6f5-e727-4d8f-9e0c-35cdc1448b0a",
+        "chatSessionId": "sess_016c57a9-0fcc-46c5-b4e4-c7f3a9da3f2f",
+        "timestamp": 1794729638610
+      },
+      {
+        "executionId": "0730f6f5-e727-4d8f-9e0c-35cdc1448b0a",
+        "chatSessionId": "sess_016c57a9-0fcc-46c5-b4e4-c7f3a9da3f2f",
+        "timestamp": 1794730168547
+      },
+      {
+        "executionId": "0730f6f5-e727-4d8f-9e0c-35cdc1448b0a",
+        "chatSessionId": "sess_016c57a9-0fcc-46c5-b4e4-c7f3a9da3f2f",
+        "timestamp": 1794730233230
+      }
+    ],
+    "3. Checkpoint - 純粋ロジックの確認": [
+      {
+        "executionId": "0730f6f5-e727-4d8f-9e0c-35cdc1448b0a",
+        "chatSessionId": "sess_016c57a9-0fcc-46c5-b4e4-c7f3a9da3f2f",
+        "timestamp": 1794729639134
+      },
+      {
+        "executionId": "0730f6f5-e727-4d8f-9e0c-35cdc1448b0a",
+        "chatSessionId": "sess_016c57a9-0fcc-46c5-b4e4-c7f3a9da3f2f",
+        "timestamp": 1794730562304
+      },
+      {
+        "executionId": "0730f6f5-e727-4d8f-9e0c-35cdc1448b0a",
+        "chatSessionId": "sess_016c57a9-0fcc-46c5-b4e4-c7f3a9da3f2f",
+        "timestamp": 1794730588304
+      }
+    ],
+    "4.1 `frontend/index.html` を更新する": [
+      {
+        "executionId": "0730f6f5-e727-4d8f-9e0c-35cdc1448b0a",
+        "chatSessionId": "sess_016c57a9-0fcc-46c5-b4e4-c7f3a9da3f2f",
+        "timestamp": 1794729639563
+      },
+      {
+        "executionId": "0730f6f5-e727-4d8f-9e0c-35cdc1448b0a",
+        "chatSessionId": "sess_016c57a9-0fcc-46c5-b4e4-c7f3a9da3f2f",
+        "timestamp": 1794730168896
+      },
+      {
+        "executionId": "0730f6f5-e727-4d8f-9e0c-35cdc1448b0a",
+        "chatSessionId": "sess_016c57a9-0fcc-46c5-b4e4-c7f3a9da3f2f",
+        "timestamp": 1794730233828
+      }
+    ],
+    "4.2 `frontend/styles.css` にエフェクトのスタイルを追加する": [
+      {
+        "executionId": "0730f6f5-e727-4d8f-9e0c-35cdc1448b0a",
+        "chatSessionId": "sess_016c57a9-0fcc-46c5-b4e4-c7f3a9da3f2f",
+        "timestamp": 1794729640060
+      },
+      {
+        "executionId": "0730f6f5-e727-4d8f-9e0c-35cdc1448b0a",
+        "chatSessionId": "sess_016c57a9-0fcc-46c5-b4e4-c7f3a9da3f2f",
+        "timestamp": 1794730169167
+      },
+      {
+        "executionId": "0730f6f5-e727-4d8f-9e0c-35cdc1448b0a",
+        "chatSessionId": "sess_016c57a9-0fcc-46c5-b4e4-c7f3a9da3f2f",
+        "timestamp": 1794730234142
+      }
+    ],
+    "4.3 `frontend/app.js` にエフェクトの描画関数を追加する": [
+      {
+        "executionId": "0730f6f5-e727-4d8f-9e0c-35cdc1448b0a",
+        "chatSessionId": "sess_016c57a9-0fcc-46c5-b4e4-c7f3a9da3f2f",
+        "timestamp": 1794729640542
+      },
+      {
+        "executionId": "0730f6f5-e727-4d8f-9e0c-35cdc1448b0a",
+        "chatSessionId": "sess_016c57a9-0fcc-46c5-b4e4-c7f3a9da3f2f",
+        "timestamp": 1794730241305
+      },
+      {
+        "executionId": "0730f6f5-e727-4d8f-9e0c-35cdc1448b0a",
+        "chatSessionId": "sess_016c57a9-0fcc-46c5-b4e4-c7f3a9da3f2f",
+        "timestamp": 1794730417559
+      }
+    ],
+    "4.5 `runPlan` を実装し、`takeAction` に配線する": [
+      {
+        "executionId": "0730f6f5-e727-4d8f-9e0c-35cdc1448b0a",
+        "chatSessionId": "sess_016c57a9-0fcc-46c5-b4e4-c7f3a9da3f2f",
+        "timestamp": 1794729640987
+      },
+      {
+        "executionId": "0730f6f5-e727-4d8f-9e0c-35cdc1448b0a",
+        "chatSessionId": "sess_016c57a9-0fcc-46c5-b4e4-c7f3a9da3f2f",
+        "timestamp": 1794730421116
+      },
+      {
+        "executionId": "0730f6f5-e727-4d8f-9e0c-35cdc1448b0a",
+        "chatSessionId": "sess_016c57a9-0fcc-46c5-b4e4-c7f3a9da3f2f",
+        "timestamp": 1794730555068
+      }
+    ],
+    "5. Final checkpoint - すべてのテストを確認": [
+      {
+        "executionId": "0730f6f5-e727-4d8f-9e0c-35cdc1448b0a",
+        "chatSessionId": "sess_016c57a9-0fcc-46c5-b4e4-c7f3a9da3f2f",
+        "timestamp": 1794729641366
+      },
+      {
+        "executionId": "0730f6f5-e727-4d8f-9e0c-35cdc1448b0a",
+        "chatSessionId": "sess_016c57a9-0fcc-46c5-b4e4-c7f3a9da3f2f",
+        "timestamp": 1794730591945
+      },
+      {
+        "executionId": "0730f6f5-e727-4d8f-9e0c-35cdc1448b0a",
+        "chatSessionId": "sess_016c57a9-0fcc-46c5-b4e4-c7f3a9da3f2f",
+        "timestamp": 1794730617753
+      }
+    ],
+    "1. テスト基盤と純粋ロジック（ロール応答）の実装": [
+      {
+        "executionId": "0730f6f5-e727-4d8f-9e0c-35cdc1448b0a",
+        "chatSessionId": "sess_016c57a9-0fcc-46c5-b4e4-c7f3a9da3f2f",
+        "timestamp": 1794730159442
+      }
+    ],
+    "2. コマンド応答（アイテム・交換・降参）からの導出": [
+      {
+        "executionId": "0730f6f5-e727-4d8f-9e0c-35cdc1448b0a",
+        "chatSessionId": "sess_016c57a9-0fcc-46c5-b4e4-c7f3a9da3f2f",
+        "timestamp": 1794730233530
+      }
+    ],
+    "4. 画面とエフェクトの実装": [
+      {
+        "executionId": "0730f6f5-e727-4d8f-9e0c-35cdc1448b0a",
+        "chatSessionId": "sess_016c57a9-0fcc-46c5-b4e4-c7f3a9da3f2f",
+        "timestamp": 1794730555389
+      }
+    ],
+    "6.1 `frontend/styles.css` の `#roll-result-cpu .roll-result-face` にCPUのHPゲージ（`.hp-gauge-fill.cpu-fill`、`linear-gradient(90deg, #fb7185, var(--neon))`）と同じ色を適用する（プレイヤー側は変更しない）": [
+      {
+        "executionId": "5e00c0e6-a650-448d-976e-91eeba5ed1cb",
+        "chatSessionId": "sess_016c57a9-0fcc-46c5-b4e4-c7f3a9da3f2f",
+        "timestamp": 1794730888318
+      },
+      {
+        "executionId": "5e00c0e6-a650-448d-976e-91eeba5ed1cb",
+        "chatSessionId": "sess_016c57a9-0fcc-46c5-b4e4-c7f3a9da3f2f",
+        "timestamp": 1794730912687
+      }
+    ],
+    "6. CPU手番の「面X」の文字色をCPUのHPゲージ色に変更する": [
+      {
+        "executionId": "5e00c0e6-a650-448d-976e-91eeba5ed1cb",
+        "chatSessionId": "sess_016c57a9-0fcc-46c5-b4e4-c7f3a9da3f2f",
+        "timestamp": 1794730913087
+      }
+    ],
+    "7.1 `frontend/styles.css` の `#roll-result-cpu .roll-result-face` からグラデーション文字の指定（background、background-clip、-webkit-text-fill-color）を削除し、単色 `color: #fb7185` のみにする（プレイヤー側は変更しない）": [
+      {
+        "executionId": "d7676030-b6ac-475a-9ec7-7143318957ae",
+        "chatSessionId": "sess_016c57a9-0fcc-46c5-b4e4-c7f3a9da3f2f",
+        "timestamp": 1794731054023
+      },
+      {
+        "executionId": "d7676030-b6ac-475a-9ec7-7143318957ae",
+        "chatSessionId": "sess_016c57a9-0fcc-46c5-b4e4-c7f3a9da3f2f",
+        "timestamp": 1794731076637
+      }
+    ],
+    "7. CPU手番の「面X」の文字色を単色にする": [
+      {
+        "executionId": "d7676030-b6ac-475a-9ec7-7143318957ae",
+        "chatSessionId": "sess_016c57a9-0fcc-46c5-b4e4-c7f3a9da3f2f",
+        "timestamp": 1794731076991
+      }
+    ]
+  }
+}

@@ -457,37 +457,231 @@ function setBanner(text, who) {
   document.getElementById("turn-banner-text").textContent = text;
 }
 
-// 1ターンの流れ：自分の行動 → 自分の結果 → CPUのターン → CPUの結果 → 自分のターン
-async function takeAction(request, { cpuActs, revealPlayer, revealCpu }) {
+// ---- 対戦演出：Turn_Cutin・Active_Highlight・各エフェクト ----
+const CUTIN_MS = 1200;
+const EFFECT_TIMEOUT_MS = 10000;
+const BOLT_MS = 450; // 弾が Target に届くまで（HP 反映もこの時点。500ms 以内）
+const FLASH_MS = 400;
+const SHAKE_MS = 400;
+const FLOAT_MS = 1000;
+const MISS_MS = 1000;
+const WOBBLE_MS = 300;
+const SPARKLE_COUNT = 8;
+const HEAL_HP_DELAY_MS = 300;
+
+const effectLayer = () => document.getElementById("effect-layer");
+
+// 指定ミリ秒を超えたら reject する（Effect の停止対策）
+function withTimeout(promise, ms) {
+  let timer;
+  const timeout = new Promise((_, reject) => {
+    timer = setTimeout(() => reject(new Error("演出がタイムアウトしました")), ms);
+  });
+  return Promise.race([promise, timeout]).finally(() => clearTimeout(timer));
+}
+
+// Effect_Layer 上の座標に直した要素の矩形
+function rectInLayer(el) {
+  const base = effectLayer().getBoundingClientRect();
+  const r = el.getBoundingClientRect();
+  return {
+    left: r.left - base.left,
+    top: r.top - base.top,
+    width: r.width,
+    height: r.height,
+    cx: r.left - base.left + r.width / 2,
+    cy: r.top - base.top + r.height / 2,
+  };
+}
+
+const stageWrapOf = (side) => document.querySelector(`.${side}-stage-wrap`);
+const panelOf = (side) => document.querySelector(`.battle-fighter.${side}-side`);
+
+function addFx(tag, className, props = {}) {
+  const el = document.createElement("div");
+  el.className = `${tag} ${className}`.trim();
+  const { text, style, vars } = props;
+  if (text !== undefined) el.textContent = text; // innerHTML は使わない
+  if (style) for (const [k, v] of Object.entries(style)) el.style[k] = `${v}px`;
+  if (vars) for (const [k, v] of Object.entries(vars)) el.style.setProperty(k, v);
+  effectLayer().append(el);
+  return el;
+}
+
+// 手番側にだけ Active_Highlight を付ける（両側を外してから 1 側だけ付ける）
+function setActive(side) {
+  for (const s of ["player", "cpu"]) {
+    const on = s === side;
+    panelOf(s).classList.toggle("active", on);
+    stageWrapOf(s).classList.toggle("active", on);
+  }
+}
+
+// Turn_Cutin を 1200ms 表示してから取り除く
+async function showCutin(cutin) {
+  const el = addFx("turn-cutin", cutin.who, { text: cutin.text });
+  try {
+    await sleep(CUTIN_MS);
+  } finally {
+    el.remove();
+  }
+}
+
+// Floating_Number：Target の Fighter_Panel 付近（パネル内）に表示し、1000ms 後に除去
+function showFloat(side, text, created) {
+  const r = rectInLayer(panelOf(side));
+  const kind = text.startsWith("+") ? "heal" : "damage";
+  const el = addFx("fx-float", kind, { text, style: { left: r.cx, top: r.cy } });
+  created.push(el);
+  setTimeout(() => el.remove(), FLOAT_MS);
+}
+
+function applyHpSteps(steps, created) {
+  for (const step of steps) {
+    setHp(step.side, step.to);
+    if (step.float != null) showFloat(step.side, step.float, created);
+  }
+}
+
+function shakeFor(side, strong) {
+  for (const el of [stageWrapOf(side), panelOf(side)]) {
+    el.classList.remove("shake", "strong");
+    void el.offsetWidth; // アニメーションを再始動させる
+    el.classList.add("shake");
+    el.classList.toggle("strong", strong);
+    setTimeout(() => el.classList.remove("shake", "strong"), SHAKE_MS);
+  }
+}
+
+async function attackEffect(phase, created) {
+  const { fx } = phase;
+  const damage = fx.magnitude;
+  const from = rectInLayer(stageWrapOf(phase.actor));
+  const to = rectInLayer(stageWrapOf(fx.target));
+  if (damage > 0) {
+    const bolt = addFx("fx-bolt", "", {
+      style: { left: from.cx, top: from.cy },
+      vars: { "--dx": `${to.cx - from.cx}px`, "--dy": `${to.cy - from.cy}px` },
+    });
+    bolt.style.animationDuration = `${BOLT_MS}ms`;
+    created.push(bolt);
+    await sleep(BOLT_MS);
+    bolt.remove();
+    const { flashScale, shakePx } = window.BattlePlan.intensityOf(damage);
+    const flash = addFx("fx-flash", "", {
+      style: { left: to.left, top: to.top, width: to.width, height: to.height },
+      vars: { "--flash-scale": String(flashScale) },
+    });
+    created.push(flash);
+    setTimeout(() => flash.remove(), FLASH_MS); // Reduced_Motion でも 400ms で除去
+    shakeFor(fx.target, shakePx >= 12);
+    applyHpSteps(phase.hp, created);
+    await sleep(FLOAT_MS);
+  } else {
+    // ダメージ 0：閃光と揺れなし。数値 -0 のみ表示し、HP は変えない
+    applyHpSteps(phase.hp, created);
+    await sleep(FLOAT_MS);
+  }
+}
+
+async function healEffect(phase, created) {
+  const side = phase.fx.target;
+  const r = rectInLayer(stageWrapOf(side));
+  for (let i = 0; i < SPARKLE_COUNT; i++) {
+    const x = r.left + ((i + 0.5) / SPARKLE_COUNT) * r.width;
+    const el = addFx("fx-sparkle", "", {
+      style: { left: x, top: r.top + r.height * 0.8 },
+      vars: { "--delay": `${i * 40}ms` },
+    });
+    created.push(el);
+  }
+  await sleep(HEAL_HP_DELAY_MS);
+  applyHpSteps(phase.hp, created);
+  await sleep(FLOAT_MS);
+}
+
+async function missEffect(phase, created) {
+  const side = phase.actor;
+  const r = rectInLayer(stageWrapOf(side));
+  const el = addFx("fx-miss", "", { text: "MISS", style: { left: r.cx, top: r.cy } });
+  created.push(el);
+  const stage = document.getElementById(`stage-battle-${side}`);
+  stage.classList.add("miss-wobble");
+  setTimeout(() => stage.classList.remove("miss-wobble"), WOBBLE_MS);
+  await sleep(MISS_MS);
+}
+
+// phase.fx の種類に応じた Effect を再生する。終了時に作った要素をすべて除去する
+async function playEffect(phase) {
+  const created = [];
+  try {
+    const type = phase.fx.type;
+    if (type === "attack") await attackEffect(phase, created);
+    else if (type === "heal") await healEffect(phase, created);
+    else if (type === "miss") await missEffect(phase, created);
+    else applyHpSteps(phase.hp, created); // none：Cutin とログのみ
+  } finally {
+    for (const el of created) el.remove();
+  }
+}
+
+const withPlan = () => window.BattlePlan;
+
+// 計画を順に再生する。完了後にサーバーの最終 HP と状態へ合わせる
+async function runPlan(plan, res) {
+  const { GAP_MS, ENDING_DELAY_MS } = withPlan();
+  try {
+    for (const [i, phase] of plan.phases.entries()) {
+      setActive(phase.actor);
+      setBanner(phase.cutin.text, phase.cutin.who);
+      await showCutin(phase.cutin);
+      appendLog(phase.logLines);
+      if (phase.rollFace) await (phase.actor === "player" ? pencilView : cpuView).roll(phase.rollFace);
+      if (phase.rollRow) showRollRow(phase.actor, phase.rollRow);
+      try {
+        await withTimeout(playEffect(phase), EFFECT_TIMEOUT_MS);
+      } catch (error) {
+        // 決着がある場合は Effect を打ち切って結果へ進む。無ければ失敗として扱う
+        if (!plan.result) throw error;
+        break;
+      }
+      setActive(null);
+      const last = i === plan.phases.length - 1;
+      await sleep(last && plan.result ? ENDING_DELAY_MS : GAP_MS);
+    }
+    // 降参など Effect の無い決着も、結果画面の前に間を置く
+    if (!plan.phases.length && plan.result) await sleep(ENDING_DELAY_MS);
+    setActive(null);
+    applyState(res); // サーバーの最終 HP、turn-no、残数に合わせる
+  } finally {
+    effectLayer().replaceChildren();
+    setActive(null);
+  }
+}
+
+// 1ターンの流れ：応答を受けて計画を作り、順に再生する
+async function takeAction(request, kind, { opts, prepare } = {}) {
   if (busy || !battle || battle.result) return;
   busy = true;
   renderCommands();
   try {
-    setBanner("あなたのターン！", "player");
     const res = await request();
-    await revealPlayer(res);
-    if (cpuActs) {
-      await sleep(700);
-      setBanner("CPUのターン", "cpu");
-      await sleep(600);
-      await revealCpu(res);
-      await sleep(900);
-    }
-    applyState(res);
-    if (res.result) {
-      await sleep(400);
-      showResult(res.result);
+    const plan = withPlan().planTurn({ player: battle.player_hp, cpu: battle.cpu_hp }, res, kind, opts);
+    if (prepare) prepare(res, plan); // 計画の作成に成功してから、画面の状態を書き換える
+    await runPlan(plan, res);
+    if (plan.result) {
+      showResult(plan.result);
       return;
     }
     setBanner("あなたのターン！", "player");
   } catch (error) {
     toast(error.message);
+    renderBattle(); // 途中まで動いた HP の表示を、保持している値へ戻す
   } finally {
     busy = false;
     renderCommands();
   }
 }
-
 // ロール結果とコマンド結果の形の違いをここで吸収する
 function applyState(res) {
   battle.player_hp = res.player_hp ?? res.player.hp;
@@ -499,81 +693,58 @@ function applyState(res) {
 }
 
 function setHp(side, hp) {
-  document.getElementById(`${side}-hp-fill`).style.width = `${hp}%`;
-  document.getElementById(`${side}-hp-text`).textContent = hp;
+  const value = Math.max(0, Math.min(100, Number(hp) || 0));
+  document.getElementById(`${side}-hp-fill`).style.width = `${value}%`;
+  document.getElementById(`${side}-hp-text`).textContent = value;
 }
 
 document.getElementById("roll-btn").addEventListener("click", () =>
-  takeAction(() => api(`/api/battles/${battleId}/roll`, { method: "POST" }), {
-    cpuActs: true,
-    revealPlayer: async (res) => {
-      // 鉛筆の転がし（プレイヤーの面に止める）
-      await pencilView.roll(res.player.face);
-      showRollRow("player", res.player);
-    },
-    revealCpu: async (res) => {
-      await cpuView.roll(res.cpu.face); // 相手の鉛筆も転がす
-      showRollRow("cpu", res.cpu);
-      appendLog(res.log);
-    },
-  })
+  takeAction(() => api(`/api/battles/${battleId}/roll`, { method: "POST" }), "roll")
 );
 
 // 対戦中のコマンド（アイテム・鉛筆交換・降参）
-function sendCommand(body, reveals) {
+function sendCommand(body, kind, options) {
   return takeAction(
     () =>
       api(`/api/battles/${battleId}/command`, {
         method: "POST",
         body: JSON.stringify(body),
       }),
-    reveals
+    kind,
+    options
   );
 }
 
 document.querySelectorAll("[data-item]").forEach((btn) =>
   btn.addEventListener("click", () =>
-    sendCommand(
-      { command: "use_item", item_name: btn.dataset.item },
-      {
-        // アイテムはターンを消費するので、CPUも行動する
-        cpuActs: true,
-        revealPlayer: (res) => appendLog([res.message]),
-        revealCpu: (res) => appendLog(res.log.slice(-1)),
-      }
-    )
+    sendCommand({ command: "use_item", item_name: btn.dataset.item }, "use_item", {
+      opts: { item: btn.dataset.item },
+      // Player 手番のログはサーバーのメッセージを使う
+      prepare: (res, plan) => {
+        if (plan.phases[0]) plan.phases[0].logLines = [res.message];
+      },
+    })
   )
 );
 
 document.getElementById("swap-btn").addEventListener("click", () =>
-  sendCommand(
-    { command: "swap_pencil" },
-    {
-      // 交換はターンを消費しない
-      cpuActs: false,
-      revealPlayer: (res) => {
-        battle.player = res.player;
-        fillFighter("player", res.player, null); // 交換後の鉛筆にはイラストが無い
-        pencilView.setShave(0);
-        pencilView.showFace(1);
-        appendLog([res.message]);
-      },
-      revealCpu: () => {},
-    }
-  )
+  sendCommand({ command: "swap_pencil" }, "swap_pencil", {
+    prepare: (res) => {
+      // 交換はターンを消費せず、CPU も行動しない
+      battle.player = res.player;
+      fillFighter("player", res.player, null); // 交換後の鉛筆にはイラストが無い
+      pencilView.setShave(0);
+      pencilView.showFace(1);
+      appendLog([res.message]);
+    },
+  })
 );
 
 document.getElementById("surrender-btn").addEventListener("click", () =>
-  sendCommand(
-    { command: "surrender" },
-    {
-      cpuActs: false,
-      revealPlayer: (res) => appendLog([res.message]),
-      revealCpu: () => {},
-    }
-  )
+  sendCommand({ command: "surrender" }, "surrender", {
+    prepare: (res) => appendLog([res.message]),
+  })
 );
-
 function showRollRow(side, r) {
   document.getElementById(`roll-face-${side}`).textContent = `面${r.face}`;
   document.getElementById(`roll-effect-${side}`).textContent =

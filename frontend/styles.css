@@ -39,11 +39,19 @@ body {
 }
 
 @keyframes fade-in {
-  from { opacity: 0; transform: translateY(8px); }
-  to { opacity: 1; transform: none; }
+  from {
+    opacity: 0;
+    transform: translateY(8px);
+  }
+
+  to {
+    opacity: 1;
+    transform: none;
+  }
 }
 
-h1, h2 {
+h1,
+h2 {
   margin: 8px 0;
   font-weight: 800;
   letter-spacing: 0.04em;
@@ -61,7 +69,8 @@ h1, h2 {
   margin-left: 0.3em;
 }
 
-.lead, .hint {
+.lead,
+.hint {
   color: var(--muted);
   margin: 0;
   font-size: 0.95rem;
@@ -196,10 +205,21 @@ h1, h2 {
   font-weight: 700;
 }
 
-.badge.attack { background: #fb7185; }
-.badge.heal { background: #34d399; }
-.badge.boost { background: #facc15; }
-.badge.miss { background: #94a3b8; }
+.badge.attack {
+  background: #fb7185;
+}
+
+.badge.heal {
+  background: #34d399;
+}
+
+.badge.boost {
+  background: #facc15;
+}
+
+.badge.miss {
+  background: #94a3b8;
+}
 
 .face-text {
   margin: 6px 0 0;
@@ -289,7 +309,8 @@ h1, h2 {
   z-index: 10;
 }
 
-.loading[hidden], .toast[hidden] {
+.loading[hidden],
+.toast[hidden] {
   display: none;
 }
 
@@ -457,6 +478,10 @@ h1, h2 {
   font-weight: 700;
 }
 
+#roll-result-cpu .roll-result-face {
+  color: #fb7185;
+}
+
 .roll-result-effect {
   font-weight: 700;
 }
@@ -497,16 +522,20 @@ h1, h2 {
   .faces {
     grid-template-columns: 1fr;
   }
+
   .stage {
     height: 220px;
   }
+
   .battle-hp-area {
     grid-template-columns: 1fr 1fr;
   }
+
   .battle-center {
     grid-column: 1 / -1;
     order: -1;
   }
+
   .hp-gauge-num {
     font-size: 1.5rem;
   }
@@ -732,4 +761,327 @@ h1, h2 {
   background: radial-gradient(ellipse, rgba(0, 0, 0, 0.45), transparent 70%);
   z-index: 1;
   pointer-events: none;
+}
+
+/* ---- 対戦演出：Effect_Layer・ターン表示・エフェクト ---- */
+#screen-battle {
+  position: relative;
+}
+
+#effect-layer {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+  pointer-events: none;
+  z-index: 8;
+}
+
+#effect-layer * {
+  pointer-events: none;
+}
+
+/* Turn_Cutin */
+.turn-cutin {
+  position: absolute;
+  left: 50%;
+  top: 38%;
+  transform: translate(-50%, -50%);
+  padding: 14px 40px;
+  border-radius: 16px;
+  font-size: 2rem;
+  font-weight: 800;
+  letter-spacing: 0.06em;
+  white-space: nowrap;
+  color: #fff;
+  animation: cutin-pop 1200ms ease both;
+}
+
+.turn-cutin.player {
+  background: linear-gradient(135deg, var(--neon), #6366f1);
+  box-shadow: 0 0 28px rgba(168, 85, 247, 0.7);
+}
+
+.turn-cutin.cpu {
+  background: linear-gradient(135deg, #fb7185, #be123c);
+  box-shadow: 0 0 28px rgba(244, 63, 94, 0.6);
+}
+
+@keyframes cutin-pop {
+  0% {
+    opacity: 0;
+    transform: translate(-50%, -50%) scale(0.6);
+  }
+
+  15% {
+    opacity: 1;
+    transform: translate(-50%, -50%) scale(1.08);
+  }
+
+  25% {
+    transform: translate(-50%, -50%) scale(1);
+  }
+
+  85% {
+    opacity: 1;
+  }
+
+  100% {
+    opacity: 0;
+  }
+}
+
+/* Active_Highlight */
+.battle-fighter,
+.battle-stage-wrap {
+  transition: transform 0.2s ease, box-shadow 0.2s ease;
+}
+
+.battle-fighter.active,
+.battle-stage-wrap.active {
+  transform: scale(1.03);
+  border-radius: 14px;
+  box-shadow: 0 0 0 2px var(--neon-2), 0 0 22px rgba(34, 211, 238, 0.6);
+}
+
+.cpu-side.active,
+.cpu-stage-wrap.active {
+  box-shadow: 0 0 0 2px #fb7185, 0 0 22px rgba(251, 113, 133, 0.6);
+}
+
+/* Attack：弾 */
+.fx-bolt {
+  position: absolute;
+  width: 28px;
+  height: 28px;
+  margin: -14px 0 0 -14px;
+  border-radius: 50%;
+  background: radial-gradient(circle, #fff 0%, #fb7185 45%, rgba(244, 63, 94, 0) 75%);
+  box-shadow: 0 0 18px 6px rgba(244, 63, 94, 0.7);
+  animation: bolt-move 600ms ease-in both;
+}
+
+@keyframes bolt-move {
+  from {
+    transform: translate(0, 0);
+  }
+
+  to {
+    transform: translate(var(--dx, 0px), var(--dy, 0px));
+  }
+}
+
+/* Attack：閃光（--flash-scale は強度で切り替え。面積係数 1.0 / 1.6） */
+.fx-flash {
+  position: absolute;
+  background: rgba(244, 63, 94, 0.55);
+  border-radius: 14px;
+  transform: scale(var(--flash-scale, 1));
+  animation: flash-fade 400ms ease-out both;
+}
+
+@keyframes flash-fade {
+  from {
+    opacity: 1;
+  }
+
+  to {
+    opacity: 0;
+  }
+}
+
+/* Attack：揺れ（--shake-amp は強度で切り替え。6px / 12px） */
+.shake {
+  --shake-amp: 6px;
+  animation: shake 400ms linear both;
+}
+
+.shake.strong {
+  --shake-amp: 12px;
+}
+
+@keyframes shake {
+
+  0%,
+  100% {
+    translate: 0 0;
+  }
+
+  20% {
+    translate: calc(var(--shake-amp) * -1) 0;
+  }
+
+  40% {
+    translate: var(--shake-amp) 0;
+  }
+
+  60% {
+    translate: calc(var(--shake-amp) * -1) 0;
+  }
+
+  80% {
+    translate: var(--shake-amp) 0;
+  }
+}
+
+/* Heal：光の粒（--x は左位置の割合、--delay は開始の遅れ） */
+.fx-sparkle {
+  position: absolute;
+  width: 10px;
+  height: 10px;
+  border-radius: 50%;
+  background: radial-gradient(circle, #d1fae5, var(--ok) 60%, rgba(52, 211, 153, 0) 75%);
+  box-shadow: 0 0 10px 3px rgba(52, 211, 153, 0.7);
+  opacity: 0;
+  animation: sparkle-up 1000ms ease-out var(--delay, 0ms) both;
+}
+
+@keyframes sparkle-up {
+  0% {
+    opacity: 0;
+    transform: translateY(0);
+  }
+
+  20% {
+    opacity: 1;
+  }
+
+  100% {
+    opacity: 0;
+    transform: translateY(-90px);
+  }
+}
+
+/* Miss：MISS の文字（灰色 #808080）と鉛筆のぶれ */
+.fx-miss {
+  position: absolute;
+  transform: translate(-50%, -50%);
+  color: #808080;
+  font-size: 2rem;
+  font-weight: 800;
+  letter-spacing: 0.1em;
+  text-shadow: none;
+  animation: miss-fade 1000ms ease both;
+}
+
+@keyframes miss-fade {
+  0% {
+    opacity: 0;
+  }
+
+  15% {
+    opacity: 1;
+  }
+
+  80% {
+    opacity: 1;
+  }
+
+  100% {
+    opacity: 0;
+  }
+}
+
+.miss-wobble {
+  animation: miss-wobble 100ms linear 3 both;
+}
+
+@keyframes miss-wobble {
+
+  0%,
+  100% {
+    translate: 0 0;
+  }
+
+  25% {
+    translate: -8px 0;
+  }
+
+  75% {
+    translate: 8px 0;
+  }
+}
+
+/* Floating_Number */
+.fx-float {
+  position: absolute;
+  transform: translate(-50%, -50%);
+  font-size: 1.8rem;
+  font-weight: 800;
+  font-variant-numeric: tabular-nums;
+  text-shadow: 0 2px 6px rgba(0, 0, 0, 0.7);
+  animation: float-up 1000ms ease-out both;
+}
+
+.fx-float.damage {
+  color: #f43f5e;
+}
+
+.fx-float.heal {
+  color: #34d399;
+}
+
+@keyframes float-up {
+  0% {
+    opacity: 0;
+    translate: 0 10px;
+  }
+
+  15% {
+    opacity: 1;
+  }
+
+  80% {
+    opacity: 1;
+  }
+
+  100% {
+    opacity: 0;
+    translate: 0 -40px;
+  }
+}
+
+/* Reduced_Motion：移動・揺れ・ぶれを止める。色と文言は通常時と同じ */
+@media (prefers-reduced-motion: reduce) {
+
+  .shake,
+  .miss-wobble,
+  .fx-bolt,
+  .fx-sparkle,
+  .fx-float,
+  .turn-cutin,
+  .fx-miss {
+    animation: none !important;
+    transition: none !important;
+  }
+
+  .battle-fighter,
+  .battle-stage-wrap {
+    transition: none !important;
+  }
+
+  .battle-fighter.active,
+  .battle-stage-wrap.active {
+    transform: none;
+  }
+
+  /* 弾は動かさず、Target_Side の位置にそのまま表示する */
+  .fx-bolt {
+    transform: translate(var(--dx, 0px), var(--dy, 0px));
+  }
+
+  .fx-sparkle {
+    opacity: 1;
+  }
+
+  .fx-float,
+  .fx-miss,
+  .turn-cutin {
+    opacity: 1;
+  }
+
+  /* 閃光は色の表示のみ。拡大せず、フェードもしない（JS が 400ms 後に除去する） */
+  .fx-flash {
+    animation: none !important;
+    transform: none;
+  }
 }

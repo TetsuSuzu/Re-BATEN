@@ -1,0 +1,13 @@
+{
+  "name": "re-baten-frontend-tests",
+  "private": true,
+  "description": "frontend のテスト用。アプリの実行には使わない。",
+  "scripts": {
+    "test": "vitest --run"
+  },
+  "devDependencies": {
+    "fast-check": "^3.23.2",
+    "jsdom": "^25.0.1",
+    "vitest": "^2.1.9"
+  }
+}
