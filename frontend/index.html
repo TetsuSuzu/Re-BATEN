@@ -181,6 +181,9 @@
           <button id="surrender-btn" class="btn cmd-surrender">🏳 降参する</button>
         </div>
       </div>
+
+      <!-- 演出専用レイヤー（Turn_Cutin / 各エフェクト。操作を妨げない） -->
+      <div id="effect-layer" class="effect-layer" aria-hidden="true"></div>
     </section>
 
     <!-- S-05 結果 -->
@@ -200,6 +203,7 @@
     <div id="toast" class="toast" hidden></div>
   </main>
 
+  <script src="battle-plan.js"></script>
   <script type="module" src="app.js"></script>
 </body>
 </html>
