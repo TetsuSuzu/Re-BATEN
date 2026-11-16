@@ -137,6 +137,54 @@
   - [x] 6.1 `frontend/styles.css` の `#roll-result-cpu .roll-result-face` からグラデーション文字の指定（background、background-clip、-webkit-text-fill-color）を削除し、単色 `color: #fb7185` のみにする（プレイヤー側は変更しない）
     - プレイヤー側（`#roll-result-player` など）のスタイルは変更しない
 
+- [x] 7. 強化エフェクトの追加（回復の色違い）
+  - ユーザーからの追加依頼。強化（boost）技を Heal_Effect の色違い（オレンジ #fb923c）と「強化！」ラベルで表示する。パワーストーンなどアイテム使用では表示しない。
+  - [x] 7.1 `frontend/battle-plan.js` に boost を追加する
+    - `FxType` に `"boost"` を追加し、`fxTypeOf(moveType)` で技の type `boost` を `boost` へ写す
+    - boost の Phase は `fx.magnitude = 0`、`hp = []`、`label = "強化！"`、Floating_Number なしにする（HP は動かさない）
+    - `use_item` の CPU 手番の逆算で、`dmgEff = 0`、`healEff = 0` かつログ最終行に「強化」を含む場合を `none` から `boost` に変更する（それ以外は `miss` のまま）
+    - `use_item` の Player 手番（回復薬は `heal`、パワーストーンは `none`）は `boost` にしない
+    - `estimateDuration` が boost の Effect を 1500 ms 以内として扱うようにする
+    - _Requirements: 9.1, 9.2, 9.3, 9.4, 9.8_
+
+  - [x] 7.2 `frontend/styles.css` に boost のスタイルを追加する
+    - `.fx-sparkle.boost`（粒の色 `#fb923c`）と `.fx-float.boost`（文字色 `#fb923c`）を追加する。移動アニメーションは `.fx-sparkle` / `.fx-float` と共有する
+    - `@media (prefers-reduced-motion: reduce)` の無効化対象に `.fx-sparkle.boost` と `.fx-float.boost` が含まれることを確認する（色と文言は変えない）
+    - _Requirements: 9.1, 9.2, 9.5_
+
+  - [x] 7.3 `frontend/app.js` の `playEffect` に `boost` 分岐を追加する
+    - Heal_Effect と同じ粒（`div.fx-sparkle` × 8）を生成して `boost` クラスを付ける
+    - `phase.label`（「強化！」）を `div.fx-float.boost` に `textContent` で設定し、actor の Fighter_Panel 付近に表示して 1000 ms 後に除去する
+    - HP は変更しない。Effect は 1500 ms 以内に終え、終了後 500 ms 以内に粒とラベルを `remove()` する
+    - Reduced_Motion でも同じ色と文言で表示する（粒は動かさない）
+    - 依存：7.1（`boost` の Phase）と 7.2（CSS クラス）
+    - _Requirements: 9.1, 9.2, 9.3, 9.4, 9.5, 9.6, 9.7_
+
+  - [ ]* 7.4 Property 10 のプロパティテストを書く
+    - `frontend/tests/property10.test.js`
+    - **Property 10: 強化の Phase は HP を動かさず、アイテム使用では Player の強化は生成されない**
+    - **Validates: Requirements 9.1, 9.2, 9.3, 9.8**
+
+- [x] 8. 対戦画面の左右の高さを揃える
+  - ユーザーからの追加依頼。説明文（`.char-desc` / `.fighter-char-mini .char-text`）が長いときにレイアウトが崩れ、自分側と CPU 側の高さが揃わない問題を直す。
+  - [x] 8.1 `frontend/styles.css` を修正する（`frontend/index.html` はクラス構造が合わない場合に限り最小限の変更）
+    - `.battle-hp-area` に `align-items: stretch` を指定し、列は `minmax(0, 1fr)` にする
+    - `.battle-fighter` に `height: 100%` を指定し、縦方向の flex にして HP ゲージとステージの開始位置を左右で揃える
+    - 説明文に行数制限（`-webkit-line-clamp`）、`overflow: hidden`、`text-overflow: ellipsis`、`overflow-wrap: anywhere` を指定し、HP ゲージとステージに重ならないようにする
+    - 説明文を含む子要素に `min-width: 0` を指定し、左右の幅を同じに保つ
+    - _Requirements: 10.1, 10.2, 10.3, 10.4, 10.5_
+
+- [x] 9. ターン履歴エリアを最初からスクロールバーが出る高さにする
+  - ユーザーからの追加依頼。バトルのターン履歴を表示するエリア（`#battle-log`、クラス `.log`）を、最初からスクロールバーが出るくらいの高さに調整する。現状は `max-height: 160px; overflow-y: auto;` のため、ログが溜まるまでスクロールバーが出ない。
+  - [x] 9.1 `frontend/styles.css` の `.log` を修正する
+    - `max-height` をやめ、固定の `height`（ログ数行分に相当する高さで、ログが空のときも内容が少ないときもスクロールバーが出る値）にする
+    - `overflow-y: auto` を指定し、必要なら `scrollbar-gutter: stable` を加えて、最初からスクロールバーが見える状態にする
+    - ログが空でも高さが変わらないこと
+    - `appendLog` の挙動（`frontend/app.js`）は変更しない
+    - 見た目のみの変更で、自動テストの対象外。実機で目視確認する
+    - 依存：8.1（同じ `frontend/styles.css` を変更するため、後の wave に置く）
+    - _Requirements: 11.1, 11.2, 11.3, 11.4_
+
 ## Notes
 
 - `*` が付いたタスクはオプションで、MVP を急ぐ場合は省略できる
@@ -156,7 +204,11 @@
     { "id": 2, "tasks": ["1.3", "1.4", "1.5", "1.6", "1.7", "1.8", "1.9", "2.1", "4.1", "4.2", "6.1"] },
     { "id": 3, "tasks": ["2.2", "4.3"] },
     { "id": 4, "tasks": ["4.4", "4.5"] },
-    { "id": 5, "tasks": ["4.6"] }
+    { "id": 5, "tasks": ["4.6"] },
+    { "id": 6, "tasks": ["7.1", "8.1"] },
+    { "id": 7, "tasks": ["7.2"] },
+    { "id": 8, "tasks": ["7.3", "7.4"] },
+    { "id": 9, "tasks": ["9.1"] }
   ]
 }
 ```

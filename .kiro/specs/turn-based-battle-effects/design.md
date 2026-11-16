@@ -115,7 +115,9 @@ planTurn(before, res, kind, opts)
 
 ```ts
 type Side = "player" | "cpu";
-type FxType = "attack" | "heal" | "miss" | "none";   // none: boost など範囲外（Cutin とログのみ）
+type FxType = "attack" | "heal" | "miss" | "boost" | "none";   // boost: 強化（回復の色違い）。none: パワーストーン使用など（Cutin とログのみ）
+// fxTypeOf(moveType): 技の type を FxType へ写す純粋関数。"attack"→attack、"heal"→heal、"miss"→miss、"boost"→boost、それ以外→none
+// boost の Phase は fx.magnitude = 0、hp = []、float = null（Boost_Label は固定文言のため phase.label = "強化！" で渡す）
 
 interface HpStep { side: Side; from: number; to: number; float: string | null; }
 // float は Floating_Number の文字列（例 "-18", "+12", "+0", "-0"）。HP が動かない側は null
@@ -124,7 +126,8 @@ interface Phase {
   actor: Side;
   cutin: { text: string; who: Side };      // Turn_Cutin と Turn_Banner の両方に使う
   rollFace: number | null;                  // 転がす面。アイテム手番は null
-  fx: { type: FxType; target: Side; magnitude: number };   // magnitude: 攻撃のダメージ量（強度計算用）
+  fx: { type: FxType; target: Side; magnitude: number };   // magnitude: 攻撃のダメージ量（強度計算用）。boost は 0
+  label?: string;                           // boost のとき "強化！"（Boost_Label）。他は未設定
   hp: HpStep[];                             // この手番の Effect で動かす HP（0〜2 件）
   logLines: string[];                       // 手番の開始時に追加するログ
   rollRow: object | null;                   // showRollRow に渡す値
@@ -192,10 +195,10 @@ interface Plan {
 | 項目 | 導出 |
 |---|---|
 | Player 手番（回復薬） | `P1 = min(100, B.player + 30)`。Heal_Effect の数値は `+(P1 − B.player)`。サーバーの `healed` と同じ式 |
-| Player 手番（パワーストーン） | HP 変化なし。Turn_Cutin とログのみ（`fx.type = "none"`。強化の専用演出は範囲外） |
+| Player 手番（パワーストーン） | HP 変化なし。Turn_Cutin とログのみ（`fx.type = "none"`。アイテム使用では Boost_Effect を出さない。要件 9.8） |
 | CPU の被ダメージ量 | `dmgEff = P1 − F.player`（`P1` はアイテム適用後のプレイヤー HP） |
 | CPU の回復量 | `healEff = F.cpu − B.cpu` |
-| CPU の `fx.type` | `dmgEff > 0` → `attack`（数値 `-dmgEff`）、`healEff > 0` → `heal`（数値 `+healEff`）。どちらも 0 なら、`log` の最終行に「強化」を含めば `none`、それ以外は `miss` |
+| CPU の `fx.type` | `dmgEff > 0` → `attack`（数値 `-dmgEff`）、`healEff > 0` → `heal`（数値 `+healEff`）。どちらも 0 なら、`log` の最終行に「強化」を含めば `boost`（`label = "強化！"`、`hp = []`、数値なし）、それ以外は `miss` |
 | CPU の鉛筆の転がし | 面の情報が無いため行わない（現行実装と同じ。`rollFace = null`） |
 
 `F.player = 0` のとき `dmgEff` は実際のダメージ以下になりうるが、ゲージの動きと数値が一致するので許容する。回復薬は 1 度に最大 30 しか回復せず、CPU の回復は `cpu_hp` にしか影響しないので、`dmgEff` と `healEff` は同時に正になることがない。CPU の被ダメージはアイテムの手番に発生しないため、`mid.cpu = B.cpu` として扱う。
@@ -239,6 +242,7 @@ async function runPlan(plan) {
 | Attack_Effect | 弾（`div.fx-bolt`）が actor のステージ中心から target のステージ中心へ移動（CSS 変数 `--dx` / `--dy`）。到達時に target のステージと Fighter_Panel へ `.shake`（400 ms）、ステージ上に赤い `div.fx-flash`（400 ms）。Floating_Number を赤で表示 | 移動 ≤ 700 ms、全体 ≤ 1500 ms |
 | 強度 | `intensityOf(damage)`：`damage ≥ 20` で閃光の面積係数 1.6 と揺れ振幅 12px、`< 20` で 1.0 と 6px（比は 1.5 を超える）。`damage = 0` は閃光・揺れなし | |
 | Heal_Effect | actor のステージ/パネルに緑の粒（`div.fx-sparkle` × 8）が下から上へ。Floating_Number を緑で表示 | 全体 ≤ 1500 ms、終了後は粒を削除 |
+| Boost_Effect | `playEffect` の `boost` 分岐が Heal_Effect と同じ粒（`div.fx-sparkle` × 8）を生成し、オレンジ版のクラス `.fx-sparkle.boost`（`#fb923c`）を付ける。actor の Fighter_Panel 付近に `div.fx-float.boost`（オレンジ）で「強化！」を表示（`textContent`、1000 ms 後に除去）。HP は動かさない（`hp = []`）。`fx-sparkle` のアニメーションは Heal と共有する | 全体 ≤ 1500 ms、終了後は粒とラベルを削除 |
 | Miss_Effect | actor のステージに灰色（`#808080`、輝度 128 以下）の「MISS」。actor の鉛筆表示（`.stage`）を左右 ±8px、周期 100 ms で 300 ms 揺らして元の位置へ戻す。HP は動かさない | 「MISS」は 1000 ms、全体 ≤ 1500 ms |
 | Floating_Number | `div.fx-float`。`textContent` に文字列を設定。target の Fighter_Panel の矩形から計算した位置（パネル境界から 100px 以内）に置き、上へ移動して 1000 ms 後に除去 | 1000 ms |
 
@@ -266,6 +270,7 @@ Floating_Number の座標は、`#effect-layer` と Fighter_Panel の `getBoundin
 }
 ```
 
+- `.fx-sparkle.boost` と `.fx-float.boost` も同じ `animation: none` の対象に含める（`.fx-sparkle`、`.fx-float` の指定がそのまま効く）。色（`#fb923c`）と「強化！」の文言は変えない。
 - Cutin、閃光の色、Floating_Number、MISS の文字は表示する（動かさない）。
 - 弾は移動させず、target の位置にそのまま表示する。粒は静止したまま表示し、終了時に除去する。
 - 時間は `sleep` で管理するので、アニメーションが無効でも同じ進行になる。
@@ -275,6 +280,19 @@ Floating_Number の座標は、`#effect-layer` と Fighter_Panel の `getBoundin
 - Floating_Number、ログ、MISS、Cutin はすべて `textContent` で設定する。`innerHTML` は使わない（要件 8.7）。
 - `#effect-layer` は `pointer-events: none`。子要素も同様で、ボタン操作を妨げない（要件 8.3）。
 - Effect 終了後は 500 ms 以内に子要素をすべて `remove()` する（要件 8.4）。
+- Boost_Label も `textContent` で設定する（要件 9.7）。
+
+### 9. 対戦画面の左右の高さ（CSS 方針、要件 10）
+
+説明文（`.char-desc` / `.fighter-char-mini .char-text`）が長いと、その側の `.battle-fighter` だけが縦に伸び、左右の高さが揃わず HP ゲージとステージの位置もずれる。JavaScript は変えず、`frontend/styles.css` だけで次のとおり直す。
+
+- `.battle-hp-area`（左右の Fighter_Panel を並べるグリッド）に `align-items: stretch` を指定し、同じ行の高さを両側で共有させる。
+- `.battle-fighter` に `height: 100%` を指定し、行の高さいっぱいに伸ばす。内部は縦方向の flex にして、説明文の下に HP ゲージとステージを置く。余った高さは説明文の領域が吸収し、HP ゲージとステージは左右同じ位置から始まる。
+- 説明文は `display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden; text-overflow: ellipsis;` で行数を制限し、`overflow-wrap: anywhere` で長い語も折り返す。行数制限の上限により、片側の説明文が極端に長くても全体の高さが増えすぎない。
+- グリッド列は `minmax(0, 1fr)`、`.battle-fighter` と説明文を含む flex/grid の子には `min-width: 0` を指定し、長い文字列が列幅を押し広げて左右の幅が変わることを防ぐ。
+- `index.html` の変更は原則不要。クラス名が構造に合わない場合に限り最小限の変更をする。
+
+この修正は見た目だけの変更で、自動テストの対象外とし、実機（長い説明文と短い説明文の組合せ）で目視確認する。
 
 ## Data Models
 
@@ -360,6 +378,12 @@ Floating_Number の座標は、`#effect-layer` と Fighter_Panel の `getBoundin
 
 **Validates: Requirements 8.7**
 
+### Property 10: 強化の Phase は HP を動かさず、アイテム使用では Player の強化は生成されない
+
+*For any* 前HPと、*for any* `boost` 技を含む `roll` 応答と、*for any* `/command` 応答について、`fx.type` が `boost` の `Phase` は `hp` が空配列、`fx.magnitude` が 0、`label` が「強化！」になる。また `use_item` の Player 手番は `fx.type` が `boost` にならない（回復薬は `heal`、パワーストーンは `none`）。CPU 手番は `dmgEff = 0`、`healEff = 0` かつログ最終行に「強化」を含む場合に限り `boost` になる。
+
+**Validates: Requirements 9.1, 9.2, 9.3, 9.8**
+
 ## Error Handling
 
 | 状況 | 対応 | 要件 |
@@ -368,7 +392,7 @@ Floating_Number の座標は、`#effect-layer` と Fighter_Panel の `getBoundin
 | 応答に `player_hp`/`cpu_hp`（`roll` では `player.hp`/`cpu.hp`）が無い | 同上。`planTurn` が `TypeError` 相当の例外を投げ、`takeAction` の `catch` が処理 | 6.7 |
 | Effect が 10 秒以内に終わらない | その Effect を打ち切り（要素を除去）。決着があれば最終 HP に更新して結果画面へ。決着が無ければ中断してエラー表示とコマンド有効化 | 2.9、7.5 |
 | Cutin 表示中の決着（通信側の結果取得で `result` が確定） | Cutin を即消去し、転がしと Effect を開始せず、ハイライトを消す | 1.8 |
-| 回復薬などの CPU 手番の逆算で `dmgEff`/`healEff` が両方 0 | `log` の最終行に「強化」が含まれれば `none`、そうでなければ `miss` | 3.7、5.1 |
+| 回復薬などの CPU 手番の逆算で `dmgEff`/`healEff` が両方 0 | `log` の最終行に「強化」が含まれれば `boost`、そうでなければ `miss` | 3.7、5.1、9.1 |
 | `prefers-reduced-motion` が有効 | CSS で移動系アニメーションを無効にし、時間管理は `sleep` のまま | 8.1、8.2 |
 | `HP` が範囲外の値で返る | 表示前に `Math.max(0, Math.min(100, n))` で丸める（ゲージ幅 %） | 3.4、4.5 |
 
@@ -387,7 +411,7 @@ Floating_Number の座標は、`#effect-layer` と Fighter_Panel の `getBoundin
 - 各プロパティは**単一のプロパティテスト**で実装し、`numRuns` は 100 以上にする。
 - 各テストに次の形式のタグコメントを付ける。
   - `Feature: turn-based-battle-effects, Property 1: 最終HPはサーバー応答値と一致する`
-  - 以降 Property 2〜9 も同様。
+  - 以降 Property 2〜10 も同様。
 - ジェネレータ：前HP（1〜100）、面（`attack`/`heal`/`miss`/`boost`）、威力（0〜40）、ブースト（0〜30）、結果（`engine._judge` と同じ判定）。応答は `engine.resolve_turn` / `/command` と同じ式を JS 側に写した「オラクル」関数で作る。これで Property 1 は「導出ロジックがサーバー式と整合する」ことを検証する。
 - 境界は生成範囲に含める：前HP 95 に回復 20、前HP 10 に被弾 20 かつ回復 15、ダメージ 0、回復上限（前HP 100）、双方 KO（draw）。Property 2 の `lo` の扱いはこれらで検証する。
 
