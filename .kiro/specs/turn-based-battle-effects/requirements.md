@@ -9,7 +9,7 @@
 1. 「自分のターン → 相手のターン → 自分のターン …」の区切りが見えるターン制バトルの演出
 2. 攻撃・回復・ミスそれぞれのエフェクト
 
-範囲外：バックエンド API とダメージ計算の変更（乱数と勝敗判定はサーバー側のまま）、強化（boost）技とパワーストーンの専用エフェクト、効果音、スマホ向けレイアウトの最適化。
+範囲外：バックエンド API とダメージ計算の変更（乱数と勝敗判定はサーバー側のまま）、パワーストーン（アイテム使用）の専用エフェクト、効果音、スマホ向けレイアウトの最適化。
 
 ## Glossary
 
@@ -32,6 +32,8 @@
 - **Command_Area**: コマンドボタン群（`command-area`）。
 - **Reduced_Motion**: ブラウザの `prefers-reduced-motion: reduce` 設定が有効な状態。
 - **Target_Side**: 技の効果を受ける側。攻撃は相手側、回復は技を出した側。
+- **Boost_Effect**: 強化（boost）技の演出。Heal_Effect と同じ上昇する粒の表示で、色をオレンジ（#fb923c）にしたもの。
+- **Boost_Label**: Boost_Effect で技を出した側の Fighter_Panel 付近に表示する、オレンジ色の浮かぶ文字「強化！」。
 
 ## Requirements
 
@@ -145,3 +147,41 @@
 5. IF 結果の取得（API 呼び出し）が失敗する, THEN THE Battle_Screen SHALL Turn_Cutin と Effect を表示せず、失敗を示すエラー通知を表示し、1 秒以内に Command_Area を有効に戻す
 6. WHEN エラー通知を表示した後に Command_Area が有効に戻る, THE Battle_Screen SHALL 戦闘の状態（HP、ターン数、ログ）を API 呼び出し前の値のまま保持する
 7. THE Battle_Screen SHALL Floating_Number とログの文字列を `textContent` で設定し、HTML として解釈させない
+
+### Requirement 9: 強化エフェクト
+
+**User Story:** プレイヤーとして、強化技を出したことを見た目で分かるようにしたい。回復との違いを色と文字で区別するためである。
+
+#### Acceptance Criteria
+
+1. WHEN 強化（boost）技の Effect が始まる, THE Effect_Layer SHALL 技を出した側のステージと Fighter_Panel に、オレンジ色（#fb923c）の光の粒が下から上へ移動する Boost_Effect を表示する
+2. WHEN Boost_Effect が表示される, THE Effect_Layer SHALL 技を出した側の Fighter_Panel の境界から 100 ピクセル以内に、オレンジ色の Boost_Label「強化！」を表示し、表示開始から 1000 ミリ秒後に消去する
+3. WHEN Boost_Effect が表示される, THE HP_Gauge SHALL 双方の HP の数値表示とゲージの長さを Boost_Effect の開始前と終了後で同一に保つ
+4. THE Boost_Effect SHALL 開始から 1500 ミリ秒以内に、光の粒と Boost_Label を含むすべての表示を終了する
+5. WHILE Reduced_Motion が有効である, THE Boost_Effect SHALL 光の粒を移動させず、粒の色（#fb923c）と Boost_Label の文言・色を Reduced_Motion が無効の場合と同じ内容で表示する
+6. WHEN Boost_Effect の表示が終わる, THE Effect_Layer SHALL 終了から 500 ミリ秒以内に、光の粒と Boost_Label をすべて画面から取り除く
+7. THE Battle_Screen SHALL Boost_Label の文字列を `textContent` で設定し、HTML として解釈させない
+8. WHEN Player が回復薬またはパワーストーンを使う, THE Battle_Screen SHALL Player の手番に Boost_Effect と Boost_Label を表示しない
+
+### Requirement 10: 対戦画面の左右の高さの統一
+
+**User Story:** プレイヤーとして、キャラクターの説明文が長くても、自分側と CPU 側が同じ高さで並んでほしい。対戦画面のレイアウトが崩れず、HP と鉛筆を見比べやすくするためである。
+
+#### Acceptance Criteria
+
+1. THE Battle_Screen SHALL Player 側と CPU 側の Fighter_Panel を、キャラクターの説明文の長さにかかわらず同じ高さで表示する
+2. WHEN キャラクターの説明文（`.char-desc` / `.fighter-char-mini .char-text`）が Fighter_Panel の幅に収まらない長さである, THE Fighter_Panel SHALL 説明文を折り返す、または行数を制限して末尾を省略記号（…）で表示し、HP_Gauge とステージに重ならないようにする
+3. WHEN 片方の側の説明文が長く、もう片方の説明文が短い, THE Battle_Screen SHALL 短い側の Fighter_Panel を長い側の高さに合わせて表示する
+4. THE Battle_Screen SHALL Player 側と CPU 側の HP_Gauge の上端位置と、ステージの上端位置をそれぞれ同じ高さにそろえて表示する
+5. WHEN 説明文の長さが変わる, THE Fighter_Panel SHALL 横幅を変えず、左右の Fighter_Panel の幅を同じに保つ
+
+### Requirement 11: ターン履歴エリアの高さ
+
+**User Story:** プレイヤーとして、ターン履歴のエリアが最初からスクロールできる大きさで表示されてほしい。ログが増えてもレイアウトが動かず、履歴が流れていくことが分かるようにするためである。
+
+#### Acceptance Criteria
+
+1. THE Battle_Log SHALL ログが 0 件のときも 1 件以上のときも、同じ固定の高さで表示する
+2. THE Battle_Log SHALL 縦方向のスクロールバーを、ログが 0 件の状態から表示する
+3. WHEN ログ行が追加される, THE Battle_Log SHALL 既存の `appendLog` の動作（行の追加と保持）を変更せず、エリアの高さを変えない
+4. THE Battle_Log SHALL 固定の高さをログ数行分の表示に相当する値にし、HP_Gauge、ステージ、Command_Area に重ならないようにする

@@ -468,6 +468,7 @@ const MISS_MS = 1000;
 const WOBBLE_MS = 300;
 const SPARKLE_COUNT = 8;
 const HEAL_HP_DELAY_MS = 300;
+const BOOST_MS = 1300; // 粒（最大遅延 280ms + 1000ms）が終わるまで。1500ms 以内
 
 const effectLayer = () => document.getElementById("effect-layer");
 
@@ -600,6 +601,27 @@ async function healEffect(phase, created) {
   await sleep(FLOAT_MS);
 }
 
+// Boost：Heal と同じ上昇する粒をオレンジ色で出し、「強化！」を 1000ms 浮かべる
+async function boostEffect(phase, created) {
+  const side = phase.fx.target;
+  const r = rectInLayer(stageWrapOf(side));
+  for (let i = 0; i < SPARKLE_COUNT; i++) {
+    const x = r.left + ((i + 0.5) / SPARKLE_COUNT) * r.width;
+    const el = addFx("fx-sparkle", "boost", {
+      style: { left: x, top: r.top + r.height * 0.8 },
+      vars: { "--delay": `${i * 40}ms` },
+    });
+    created.push(el);
+  }
+  const p = rectInLayer(panelOf(side));
+  const label = addFx("fx-float", "boost", {
+    text: phase.label, // textContent で設定される
+    style: { left: p.cx, top: p.cy },
+  });
+  created.push(label);
+  setTimeout(() => label.remove(), FLOAT_MS);
+  await sleep(BOOST_MS);
+}
 async function missEffect(phase, created) {
   const side = phase.actor;
   const r = rectInLayer(stageWrapOf(side));
@@ -618,6 +640,7 @@ async function playEffect(phase) {
     const type = phase.fx.type;
     if (type === "attack") await attackEffect(phase, created);
     else if (type === "heal") await healEffect(phase, created);
+    else if (type === "boost") await boostEffect(phase, created);
     else if (type === "miss") await missEffect(phase, created);
     else applyHpSteps(phase.hp, created); // none：Cutin とログのみ
   } finally {

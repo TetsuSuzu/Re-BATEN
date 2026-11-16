@@ -10,6 +10,7 @@
   const GAP_MS = 500;
   const ENDING_DELAY_MS = 800;
 
+  const BOOST_LABEL = "強化！";
   const CUTIN_TEXT = { player: "あなたのターン！", cpu: "CPUのターン" };
 
   const clampHp = (n) => Math.max(0, Math.min(MAX_HP, n));
@@ -63,6 +64,7 @@
     if (r.type === "attack") return "attack";
     if (r.type === "heal") return "heal";
     if (r.type === "miss") return "miss";
+    if (r.type === "boost") return "boost";
     return "none";
   }
 
@@ -99,7 +101,7 @@
           float: `+${hp.to[actor] - hp.from[actor]}`,
         });
       }
-      return {
+      const phase = {
         actor,
         cutin: { text: CUTIN_TEXT[actor], who: actor },
         rollFace: typeof r.face === "number" ? r.face : null,
@@ -108,6 +110,8 @@
         logLines: logLine === undefined ? [] : [logLine],
         rollRow: r,
       };
+      if (type === "boost") phase.label = BOOST_LABEL;
+      return phase;
     }
 
     const phases = [
@@ -163,7 +167,7 @@
     let cpuType;
     if (dmgEff > 0) cpuType = "attack";
     else if (healEff > 0) cpuType = "heal";
-    else cpuType = lastLog.includes("強化") ? "none" : "miss";
+    else cpuType = lastLog.includes("強化") ? "boost" : "miss";
 
     const cpuHp = [];
     if (cpuType === "attack") {
@@ -184,6 +188,7 @@
       logLines: log.length > 1 ? [log[log.length - 1]] : [],
       rollRow: null,
     };
+    if (cpuType === "boost") cpuPhase.label = BOOST_LABEL;
 
     return { ...base, phases: [playerPhase, cpuPhase] };
   }

@@ -212,6 +212,177 @@
         "chatSessionId": "sess_016c57a9-0fcc-46c5-b4e4-c7f3a9da3f2f",
         "timestamp": 1794731076991
       }
+    ],
+    "7.1 `frontend/battle-plan.js` に boost を追加する": [
+      {
+        "executionId": "a0192776-9d0e-4480-93e5-1bea16d8ba5c",
+        "chatSessionId": "sess_016c57a9-0fcc-46c5-b4e4-c7f3a9da3f2f",
+        "timestamp": 1794812444645
+      },
+      {
+        "executionId": "3bbe3ee8-51d8-4e96-895a-4a9629d23a2e",
+        "chatSessionId": "sess_cc8d9578-3349-4aaf-bfb0-c8d58d6b28b0",
+        "timestamp": 1794812614233
+      },
+      {
+        "executionId": "3bbe3ee8-51d8-4e96-895a-4a9629d23a2e",
+        "chatSessionId": "sess_cc8d9578-3349-4aaf-bfb0-c8d58d6b28b0",
+        "timestamp": 1794812615217
+      },
+      {
+        "executionId": "3bbe3ee8-51d8-4e96-895a-4a9629d23a2e",
+        "chatSessionId": "sess_cc8d9578-3349-4aaf-bfb0-c8d58d6b28b0",
+        "timestamp": 1794812624063
+      },
+      {
+        "executionId": "43af68be-6ca5-4e7d-ac2f-ac1ceaebce54",
+        "chatSessionId": "sess_eb6028fd-cbfa-46d6-a310-f6e37e59cf99",
+        "timestamp": 1794812742395
+      },
+      {
+        "executionId": "43af68be-6ca5-4e7d-ac2f-ac1ceaebce54",
+        "chatSessionId": "sess_eb6028fd-cbfa-46d6-a310-f6e37e59cf99",
+        "timestamp": 1794812743572
+      },
+      {
+        "executionId": "43af68be-6ca5-4e7d-ac2f-ac1ceaebce54",
+        "chatSessionId": "sess_eb6028fd-cbfa-46d6-a310-f6e37e59cf99",
+        "timestamp": 1794812751908
+      },
+      {
+        "executionId": "5eadf644-c918-4716-8086-b33dbfdcf1da",
+        "chatSessionId": "sess_1f48a946-06e4-4727-a182-2ebe416b6613",
+        "timestamp": 1794814444671
+      },
+      {
+        "executionId": "5eadf644-c918-4716-8086-b33dbfdcf1da",
+        "chatSessionId": "sess_1f48a946-06e4-4727-a182-2ebe416b6613",
+        "timestamp": 1794814454275
+      },
+      {
+        "executionId": "5eadf644-c918-4716-8086-b33dbfdcf1da",
+        "chatSessionId": "sess_1f48a946-06e4-4727-a182-2ebe416b6613",
+        "timestamp": 1794814593570
+      }
+    ],
+    "7.2 `frontend/styles.css` に boost のスタイルを追加する": [
+      {
+        "executionId": "a0192776-9d0e-4480-93e5-1bea16d8ba5c",
+        "chatSessionId": "sess_016c57a9-0fcc-46c5-b4e4-c7f3a9da3f2f",
+        "timestamp": 1794812437584
+      },
+      {
+        "executionId": "5eadf644-c918-4716-8086-b33dbfdcf1da",
+        "chatSessionId": "sess_1f48a946-06e4-4727-a182-2ebe416b6613",
+        "timestamp": 1794814607379
+      },
+      {
+        "executionId": "5eadf644-c918-4716-8086-b33dbfdcf1da",
+        "chatSessionId": "sess_1f48a946-06e4-4727-a182-2ebe416b6613",
+        "timestamp": 1794814629230
+      }
+    ],
+    "7.3 `frontend/app.js` の `playEffect` に `boost` 分岐を追加する": [
+      {
+        "executionId": "a0192776-9d0e-4480-93e5-1bea16d8ba5c",
+        "chatSessionId": "sess_016c57a9-0fcc-46c5-b4e4-c7f3a9da3f2f",
+        "timestamp": 1794812438155
+      },
+      {
+        "executionId": "5eadf644-c918-4716-8086-b33dbfdcf1da",
+        "chatSessionId": "sess_1f48a946-06e4-4727-a182-2ebe416b6613",
+        "timestamp": 1794814445313
+      },
+      {
+        "executionId": "5eadf644-c918-4716-8086-b33dbfdcf1da",
+        "chatSessionId": "sess_1f48a946-06e4-4727-a182-2ebe416b6613",
+        "timestamp": 1794814632854
+      },
+      {
+        "executionId": "5eadf644-c918-4716-8086-b33dbfdcf1da",
+        "chatSessionId": "sess_1f48a946-06e4-4727-a182-2ebe416b6613",
+        "timestamp": 1794814683170
+      }
+    ],
+    "8.1 `frontend/styles.css` を修正する（`frontend/index.html` はクラス構造が合わない場合に限り最小限の変更）": [
+      {
+        "executionId": "a0192776-9d0e-4480-93e5-1bea16d8ba5c",
+        "chatSessionId": "sess_016c57a9-0fcc-46c5-b4e4-c7f3a9da3f2f",
+        "timestamp": 1794812438738
+      },
+      {
+        "executionId": "3bbe3ee8-51d8-4e96-895a-4a9629d23a2e",
+        "chatSessionId": "sess_cc8d9578-3349-4aaf-bfb0-c8d58d6b28b0",
+        "timestamp": 1794812625167
+      },
+      {
+        "executionId": "43af68be-6ca5-4e7d-ac2f-ac1ceaebce54",
+        "chatSessionId": "sess_eb6028fd-cbfa-46d6-a310-f6e37e59cf99",
+        "timestamp": 1794812742993
+      },
+      {
+        "executionId": "43af68be-6ca5-4e7d-ac2f-ac1ceaebce54",
+        "chatSessionId": "sess_eb6028fd-cbfa-46d6-a310-f6e37e59cf99",
+        "timestamp": 1794812744173
+      },
+      {
+        "executionId": "43af68be-6ca5-4e7d-ac2f-ac1ceaebce54",
+        "chatSessionId": "sess_eb6028fd-cbfa-46d6-a310-f6e37e59cf99",
+        "timestamp": 1794812752610
+      },
+      {
+        "executionId": "5eadf644-c918-4716-8086-b33dbfdcf1da",
+        "chatSessionId": "sess_1f48a946-06e4-4727-a182-2ebe416b6613",
+        "timestamp": 1794814445755
+      },
+      {
+        "executionId": "5eadf644-c918-4716-8086-b33dbfdcf1da",
+        "chatSessionId": "sess_1f48a946-06e4-4727-a182-2ebe416b6613",
+        "timestamp": 1794814459237
+      },
+      {
+        "executionId": "5eadf644-c918-4716-8086-b33dbfdcf1da",
+        "chatSessionId": "sess_1f48a946-06e4-4727-a182-2ebe416b6613",
+        "timestamp": 1794814598064
+      }
+    ],
+    "9.1 `frontend/styles.css` の `.log` を修正する": [
+      {
+        "executionId": "5eadf644-c918-4716-8086-b33dbfdcf1da",
+        "chatSessionId": "sess_1f48a946-06e4-4727-a182-2ebe416b6613",
+        "timestamp": 1794814446123
+      },
+      {
+        "executionId": "5eadf644-c918-4716-8086-b33dbfdcf1da",
+        "chatSessionId": "sess_1f48a946-06e4-4727-a182-2ebe416b6613",
+        "timestamp": 1794814693992
+      },
+      {
+        "executionId": "5eadf644-c918-4716-8086-b33dbfdcf1da",
+        "chatSessionId": "sess_1f48a946-06e4-4727-a182-2ebe416b6613",
+        "timestamp": 1794814722393
+      }
+    ],
+    "8. 対戦画面の左右の高さを揃える": [
+      {
+        "executionId": "5eadf644-c918-4716-8086-b33dbfdcf1da",
+        "chatSessionId": "sess_1f48a946-06e4-4727-a182-2ebe416b6613",
+        "timestamp": 1794814598838
+      }
+    ],
+    "7. 強化エフェクトの追加（回復の色違い）": [
+      {
+        "executionId": "5eadf644-c918-4716-8086-b33dbfdcf1da",
+        "chatSessionId": "sess_1f48a946-06e4-4727-a182-2ebe416b6613",
+        "timestamp": 1794814683748
+      }
+    ],
+    "9. ターン履歴エリアを最初からスクロールバーが出る高さにする": [
+      {
+        "executionId": "5eadf644-c918-4716-8086-b33dbfdcf1da",
+        "chatSessionId": "sess_1f48a946-06e4-4727-a182-2ebe416b6613",
+        "timestamp": 1794814722719
+      }
     ]
   }
 }
