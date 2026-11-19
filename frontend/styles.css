@@ -548,7 +548,7 @@ h2 {
   width: 100%;
   max-width: 320px;
   aspect-ratio: 1 / 1;
-  object-fit: cover;
+  object-fit: contain;
   border-radius: 12px;
 }
 
@@ -579,8 +579,10 @@ h2 {
   background-image:
     linear-gradient(rgba(11, 10, 20, 0.15), rgba(11, 10, 20, 0.4)),
     var(--art);
-  background-size: cover;
+  background-size: contain;
   background-position: center;
+  background-repeat: no-repeat;
+  background-color: #1f1b38;
 }
 
 .art-tools {
@@ -690,7 +692,8 @@ h2 {
   width: 44px;
   height: 44px;
   border-radius: 50%;
-  background: linear-gradient(135deg, var(--neon), #6366f1) center / cover;
+  background: linear-gradient(135deg, var(--neon), #6366f1) center / contain no-repeat;
+  background-color: #6366f1;
   font-weight: 800;
 }
 

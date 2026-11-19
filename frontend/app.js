@@ -3,6 +3,8 @@ import * as THREE from "three";
 // ---- 画面の切り替え ----
 const screens = document.querySelectorAll(".screen");
 function show(id) {
+  // 確認画面には 3D 鉛筆を置かない（対戦画面から戻ったときに canvas を残さない）
+  if (id === "screen-confirm") pencilView.unmount();
   screens.forEach((s) => s.classList.toggle("active", s.id === id));
   window.scrollTo({ top: 0 });
   // 表示されてから大きさを合わせる（非表示のままでは幅が 0 になるため）
@@ -136,6 +138,11 @@ class PencilView {
     this.body.add(eraserMesh);
   }
 
+  unmount() {
+    this.renderer.domElement.parentNode?.removeChild(this.renderer.domElement);
+    this.mounted = null;
+  }
+
   mount(container) {
     if (this.mounted === container) return;
     container.appendChild(this.renderer.domElement);
@@ -258,9 +265,6 @@ function setPencil(p, { prev = null } = {}) {
   document.getElementById("char-desc").textContent = p.character.description;
   const changed = renderFaces(p.faces, { prev });
   renderLength();
-  pencilView.mount(document.getElementById("stage-confirm"));
-  pencilView.setShave(reviseCount);
-  pencilView.showFace(1);
   return changed;
 }
 

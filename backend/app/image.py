@@ -30,9 +30,11 @@ class ImageGenerationError(Exception):
 def build_prompt(pencil: Pencil) -> str:
     # Stable Image Core は英語プロンプトが得意だが、まずは日本語の説明文をそのまま使う。
     return (
-        f"Illustration of a character for a 1990s Japanese battle pencil toy: "
+        f"Illustration of a creature or monster for a 1990s Japanese battle pencil toy: "
         f"{pencil.character.name}. {pencil.character.description}. "
-        f"colorful, cute, anime style, centered, plain background"
+        f"Follow the type and body shape described above. "
+        f"The whole body is fully visible, centered, with a generous margin around it. "
+        f"colorful, cute, anime style, plain background"
     )
 
 
