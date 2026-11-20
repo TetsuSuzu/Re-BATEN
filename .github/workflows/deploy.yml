@@ -43,7 +43,7 @@ jobs:
       - name: Install dependencies
         run: |
           python -m pip install --upgrade pip
-          pip install -r backend/requirements.txt pytest httpx2   # httpx2: starlette.testclient 用
+          pip install -r backend/requirements.txt pytest httpx hypothesis  # starlette.testclient と hypothesis 用
 
       - name: Run tests
         working-directory: backend
