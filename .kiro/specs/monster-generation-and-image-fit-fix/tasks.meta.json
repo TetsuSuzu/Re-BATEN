@@ -1,0 +1,229 @@
+{
+  "pbtResults": {
+    "1. Write bug condition exploration test": {
+      "status": "passed",
+      "failingExample": "build_prompt(name='0', description='0') -> \"Illustration of a character for a 1990s Japanese battle pencil toy: 0. 0. colorful, cute, anime style, centered, plain background\" (fixed \"a character\", no whole-body/margin instruction); SYSTEM_PROMPT lacks 獣 etc.; CSS uses cover in all 3 selectors",
+      "lastRunTimestamp": 1795062476842
+    }
+  },
+  "executionHistory": {
+    "1. Write bug condition exploration test": [
+      {
+        "executionId": "21809cb8-a73c-4075-bdcd-eab3111b87ee",
+        "chatSessionId": "sess_14783df5-fd39-4ea3-ae3c-a1f84b2c3bba",
+        "timestamp": 1795062413784
+      },
+      {
+        "executionId": "21809cb8-a73c-4075-bdcd-eab3111b87ee",
+        "chatSessionId": "sess_14783df5-fd39-4ea3-ae3c-a1f84b2c3bba",
+        "timestamp": 1795062423592
+      },
+      {
+        "executionId": "21809cb8-a73c-4075-bdcd-eab3111b87ee",
+        "chatSessionId": "sess_14783df5-fd39-4ea3-ae3c-a1f84b2c3bba",
+        "timestamp": 1795062505705
+      }
+    ],
+    "2. Write preservation property tests (BEFORE implementing fix)": [
+      {
+        "executionId": "21809cb8-a73c-4075-bdcd-eab3111b87ee",
+        "chatSessionId": "sess_14783df5-fd39-4ea3-ae3c-a1f84b2c3bba",
+        "timestamp": 1795062415953
+      },
+      {
+        "executionId": "21809cb8-a73c-4075-bdcd-eab3111b87ee",
+        "chatSessionId": "sess_14783df5-fd39-4ea3-ae3c-a1f84b2c3bba",
+        "timestamp": 1795062424341
+      },
+      {
+        "executionId": "21809cb8-a73c-4075-bdcd-eab3111b87ee",
+        "chatSessionId": "sess_14783df5-fd39-4ea3-ae3c-a1f84b2c3bba",
+        "timestamp": 1795062506154
+      }
+    ],
+    "3.1 Implement the fix": [
+      {
+        "executionId": "21809cb8-a73c-4075-bdcd-eab3111b87ee",
+        "chatSessionId": "sess_14783df5-fd39-4ea3-ae3c-a1f84b2c3bba",
+        "timestamp": 1795062416822
+      },
+      {
+        "executionId": "21809cb8-a73c-4075-bdcd-eab3111b87ee",
+        "chatSessionId": "sess_14783df5-fd39-4ea3-ae3c-a1f84b2c3bba",
+        "timestamp": 1795062512617
+      },
+      {
+        "executionId": "21809cb8-a73c-4075-bdcd-eab3111b87ee",
+        "chatSessionId": "sess_14783df5-fd39-4ea3-ae3c-a1f84b2c3bba",
+        "timestamp": 1795062594619
+      }
+    ],
+    "3.2 Verify bug condition exploration test now passes": [
+      {
+        "executionId": "21809cb8-a73c-4075-bdcd-eab3111b87ee",
+        "chatSessionId": "sess_14783df5-fd39-4ea3-ae3c-a1f84b2c3bba",
+        "timestamp": 1795062417160
+      },
+      {
+        "executionId": "21809cb8-a73c-4075-bdcd-eab3111b87ee",
+        "chatSessionId": "sess_14783df5-fd39-4ea3-ae3c-a1f84b2c3bba",
+        "timestamp": 1795062599192
+      },
+      {
+        "executionId": "21809cb8-a73c-4075-bdcd-eab3111b87ee",
+        "chatSessionId": "sess_14783df5-fd39-4ea3-ae3c-a1f84b2c3bba",
+        "timestamp": 1795062632364
+      }
+    ],
+    "3.3 Verify preservation tests still pass": [
+      {
+        "executionId": "21809cb8-a73c-4075-bdcd-eab3111b87ee",
+        "chatSessionId": "sess_14783df5-fd39-4ea3-ae3c-a1f84b2c3bba",
+        "timestamp": 1795062417647
+      },
+      {
+        "executionId": "21809cb8-a73c-4075-bdcd-eab3111b87ee",
+        "chatSessionId": "sess_14783df5-fd39-4ea3-ae3c-a1f84b2c3bba",
+        "timestamp": 1795062599519
+      },
+      {
+        "executionId": "21809cb8-a73c-4075-bdcd-eab3111b87ee",
+        "chatSessionId": "sess_14783df5-fd39-4ea3-ae3c-a1f84b2c3bba",
+        "timestamp": 1795062632902
+      }
+    ],
+    "4. Checkpoint - Ensure all tests pass": [
+      {
+        "executionId": "21809cb8-a73c-4075-bdcd-eab3111b87ee",
+        "chatSessionId": "sess_14783df5-fd39-4ea3-ae3c-a1f84b2c3bba",
+        "timestamp": 1795062417895
+      },
+      {
+        "executionId": "21809cb8-a73c-4075-bdcd-eab3111b87ee",
+        "chatSessionId": "sess_14783df5-fd39-4ea3-ae3c-a1f84b2c3bba",
+        "timestamp": 1795062637270
+      },
+      {
+        "executionId": "21809cb8-a73c-4075-bdcd-eab3111b87ee",
+        "chatSessionId": "sess_14783df5-fd39-4ea3-ae3c-a1f84b2c3bba",
+        "timestamp": 1795062660333
+      }
+    ],
+    "3. Fix for モンスター生成の人型固定と画像の見切れ": [
+      {
+        "executionId": "21809cb8-a73c-4075-bdcd-eab3111b87ee",
+        "chatSessionId": "sess_14783df5-fd39-4ea3-ae3c-a1f84b2c3bba",
+        "timestamp": 1795062633361
+      }
+    ],
+    "5. Write bug condition exploration test for confirm-screen pencil (確認画面の鉛筆表示)": [
+      {
+        "executionId": "4b472b98-652e-49c4-8efe-0a5735add70d",
+        "chatSessionId": "sess_fe116278-6a79-4d12-aeb1-f4a8bbe76df9",
+        "timestamp": 1795063352444
+      },
+      {
+        "executionId": "4b472b98-652e-49c4-8efe-0a5735add70d",
+        "chatSessionId": "sess_fe116278-6a79-4d12-aeb1-f4a8bbe76df9",
+        "timestamp": 1795063361440
+      },
+      {
+        "executionId": "4b472b98-652e-49c4-8efe-0a5735add70d",
+        "chatSessionId": "sess_fe116278-6a79-4d12-aeb1-f4a8bbe76df9",
+        "timestamp": 1795063756567
+      }
+    ],
+    "6. Write preservation property tests for pencil mounting (BEFORE implementing fix)": [
+      {
+        "executionId": "4b472b98-652e-49c4-8efe-0a5735add70d",
+        "chatSessionId": "sess_fe116278-6a79-4d12-aeb1-f4a8bbe76df9",
+        "timestamp": 1795063352756
+      },
+      {
+        "executionId": "4b472b98-652e-49c4-8efe-0a5735add70d",
+        "chatSessionId": "sess_fe116278-6a79-4d12-aeb1-f4a8bbe76df9",
+        "timestamp": 1795063361769
+      },
+      {
+        "executionId": "4b472b98-652e-49c4-8efe-0a5735add70d",
+        "chatSessionId": "sess_fe116278-6a79-4d12-aeb1-f4a8bbe76df9",
+        "timestamp": 1795063757044
+      }
+    ],
+    "7.1 Implement the fix": [
+      {
+        "executionId": "4b472b98-652e-49c4-8efe-0a5735add70d",
+        "chatSessionId": "sess_fe116278-6a79-4d12-aeb1-f4a8bbe76df9",
+        "timestamp": 1795063353024
+      },
+      {
+        "executionId": "4b472b98-652e-49c4-8efe-0a5735add70d",
+        "chatSessionId": "sess_fe116278-6a79-4d12-aeb1-f4a8bbe76df9",
+        "timestamp": 1795063760644
+      },
+      {
+        "executionId": "4b472b98-652e-49c4-8efe-0a5735add70d",
+        "chatSessionId": "sess_fe116278-6a79-4d12-aeb1-f4a8bbe76df9",
+        "timestamp": 1795063818474
+      }
+    ],
+    "7.2 Verify bug condition exploration test now passes": [
+      {
+        "executionId": "4b472b98-652e-49c4-8efe-0a5735add70d",
+        "chatSessionId": "sess_fe116278-6a79-4d12-aeb1-f4a8bbe76df9",
+        "timestamp": 1795063353301
+      },
+      {
+        "executionId": "4b472b98-652e-49c4-8efe-0a5735add70d",
+        "chatSessionId": "sess_fe116278-6a79-4d12-aeb1-f4a8bbe76df9",
+        "timestamp": 1795063822701
+      },
+      {
+        "executionId": "4b472b98-652e-49c4-8efe-0a5735add70d",
+        "chatSessionId": "sess_fe116278-6a79-4d12-aeb1-f4a8bbe76df9",
+        "timestamp": 1795063857379
+      }
+    ],
+    "7.3 Verify preservation tests still pass": [
+      {
+        "executionId": "4b472b98-652e-49c4-8efe-0a5735add70d",
+        "chatSessionId": "sess_fe116278-6a79-4d12-aeb1-f4a8bbe76df9",
+        "timestamp": 1795063353622
+      },
+      {
+        "executionId": "4b472b98-652e-49c4-8efe-0a5735add70d",
+        "chatSessionId": "sess_fe116278-6a79-4d12-aeb1-f4a8bbe76df9",
+        "timestamp": 1795063823093
+      },
+      {
+        "executionId": "4b472b98-652e-49c4-8efe-0a5735add70d",
+        "chatSessionId": "sess_fe116278-6a79-4d12-aeb1-f4a8bbe76df9",
+        "timestamp": 1795063857807
+      }
+    ],
+    "8. Final checkpoint - Ensure all tests pass": [
+      {
+        "executionId": "4b472b98-652e-49c4-8efe-0a5735add70d",
+        "chatSessionId": "sess_fe116278-6a79-4d12-aeb1-f4a8bbe76df9",
+        "timestamp": 1795063353898
+      },
+      {
+        "executionId": "4b472b98-652e-49c4-8efe-0a5735add70d",
+        "chatSessionId": "sess_fe116278-6a79-4d12-aeb1-f4a8bbe76df9",
+        "timestamp": 1795063861956
+      },
+      {
+        "executionId": "4b472b98-652e-49c4-8efe-0a5735add70d",
+        "chatSessionId": "sess_fe116278-6a79-4d12-aeb1-f4a8bbe76df9",
+        "timestamp": 1795063891080
+      }
+    ],
+    "7. Fix for 確認画面での鉛筆3D表示の重なり": [
+      {
+        "executionId": "4b472b98-652e-49c4-8efe-0a5735add70d",
+        "chatSessionId": "sess_fe116278-6a79-4d12-aeb1-f4a8bbe76df9",
+        "timestamp": 1795063858142
+      }
+    ]
+  }
+}

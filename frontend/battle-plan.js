@@ -4,14 +4,12 @@
   "use strict";
 
   const MAX_HP = 100;
-  const CUTIN_MS = 1200;
   const ROLL_MS = 1100;
   const EFFECT_MAX_MS = 1500;
-  const GAP_MS = 500;
-  const ENDING_DELAY_MS = 800;
+  const GAP_MS = 50;
+  const ENDING_DELAY_MS = 700;
 
   const BOOST_LABEL = "強化！";
-  const CUTIN_TEXT = { player: "あなたのターン！", cpu: "CPUのターン" };
 
   const clampHp = (n) => Math.max(0, Math.min(MAX_HP, n));
 
@@ -49,8 +47,8 @@
     let total = 0;
     plan.phases.forEach((phase, i) => {
       const last = i === plan.phases.length - 1;
-      total += CUTIN_MS;
       total += phase.rollFace ? ROLL_MS : 0;
+      total += phase.skillPopup ? SKILL_POPUP_MS : 0;
       total += EFFECT_MAX_MS;
       total += last && plan.result ? ENDING_DELAY_MS : GAP_MS;
     });
@@ -103,12 +101,11 @@
       }
       const phase = {
         actor,
-        cutin: { text: CUTIN_TEXT[actor], who: actor },
         rollFace: typeof r.face === "number" ? r.face : null,
         fx,
         hp: steps,
         logLines: logLine === undefined ? [] : [logLine],
-        rollRow: r,
+        skillPopup: skillPopupOf(actor, r),
       };
       if (type === "boost") phase.label = BOOST_LABEL;
       return phase;
@@ -127,6 +124,61 @@
       finalHp,
       result: res.result || null,
       nextTurn: res.turn,
+    };
+  }
+
+  const SKILL_POPUP_MS = 2200;
+  const POPUP_TIMEOUT_MS = 5000;
+  const UNKNOWN_TEXT = "不明";
+  const ACTOR_LABEL = { player: "あなた", cpu: "CPU" };
+
+  /** 0 以上の整数に丸める。数値でなければ 0。 */
+  function toCount(n) {
+    if (typeof n !== "number" || !Number.isFinite(n)) return 0;
+    return Math.max(0, Math.trunc(n));
+  }
+
+  /** 効果内容の文言。 */
+  function effectText(r) {
+    const type = r && r.type;
+    if (type === "attack") return `${toCount(r.damage)}ダメージ`;
+    if (type === "heal") return `HP${toCount(r.heal)}回復`;
+    if (type === "boost") return "次の攻撃を強化";
+    return "何も起こらない";
+  }
+
+  /** ポップアップの表示モデル。欠損は「不明」で補う。 */
+  function skillPopupOf(actor, r) {
+    const face = r && r.face;
+    const name = r && r.name;
+    return {
+      actor,
+      actorLabel: ACTOR_LABEL[actor],
+      face: Number.isInteger(face) && face >= 1 ? `面${face}` : UNKNOWN_TEXT,
+      name: typeof name === "string" && name !== "" ? name : UNKNOWN_TEXT,
+      effect: effectText(r),
+    };
+  }
+
+  /**
+   * ポップアップの位置と寸法（Battle_Stages 座標。stagesRect の左上が原点）。
+   * 矩形は { left, top, right, bottom }（すべてビューポート座標）。Actor によらず、
+   * 中心を Desk_Center（deskRect の中央）に一致させる。
+   * 前提: deskRect は stagesRect の内側にあり、hpAreaRect と重ならない（ここでは補正しない）。
+   */
+  // eslint-disable-next-line no-unused-vars
+  function popupPlacementOf({ deskRect, hpAreaRect, stagesRect, popupWidth, popupHeight, margin }) {
+    const deskW = deskRect.right - deskRect.left;
+    const deskH = deskRect.bottom - deskRect.top;
+    const width = Math.max(0, Math.min(popupWidth, deskW - 2 * margin, stagesRect.right - stagesRect.left));
+    const height = Math.max(0, Math.min(popupHeight, deskH - 2 * margin, stagesRect.bottom - stagesRect.top));
+    const centerX = (deskRect.left + deskRect.right) / 2;
+    const centerY = (deskRect.top + deskRect.bottom) / 2;
+    return {
+      left: centerX - width / 2 - stagesRect.left,
+      top: centerY - height / 2 - stagesRect.top,
+      width,
+      height,
     };
   }
 
@@ -152,12 +204,11 @@
     const P1 = isPotion ? Math.min(MAX_HP, B.player + POTION_HEAL) : B.player;
     const playerPhase = {
       actor: "player",
-      cutin: { text: CUTIN_TEXT.player, who: "player" },
       rollFace: null,
       fx: { type: isPotion ? "heal" : "none", target: "player", magnitude: 0 },
       hp: isPotion ? [{ side: "player", from: B.player, to: P1, float: `+${P1 - B.player}` }] : [],
       logLines: log[0] === undefined ? [] : [log[0]],
-      rollRow: null,
+      skillPopup: null,
     };
 
     // CPU 手番は前HPと最終 HP から逆算する
@@ -177,7 +228,6 @@
     }
     const cpuPhase = {
       actor: "cpu",
-      cutin: { text: CUTIN_TEXT.cpu, who: "cpu" },
       rollFace: null,
       fx: {
         type: cpuType,
@@ -186,7 +236,7 @@
       },
       hp: cpuHp,
       logLines: log.length > 1 ? [log[log.length - 1]] : [],
-      rollRow: null,
+      skillPopup: null,
     };
     if (cpuType === "boost") cpuPhase.label = BOOST_LABEL;
 
@@ -213,7 +263,13 @@
     intensityOf,
     estimateDuration,
     clampHp,
-    CUTIN_MS,
+    effectText,
+    skillPopupOf,
+    popupPlacementOf,
+    SKILL_POPUP_MS,
+    POPUP_TIMEOUT_MS,
+    UNKNOWN_TEXT,
+    ACTOR_LABEL,
     ROLL_MS,
     EFFECT_MAX_MS,
     GAP_MS,

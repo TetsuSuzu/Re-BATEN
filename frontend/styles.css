@@ -274,12 +274,6 @@ h2 {
   color: var(--muted);
 }
 
-.roll-result {
-  min-height: 1.5em;
-  margin: 0;
-  font-weight: 700;
-}
-
 .log {
   list-style: none;
   padding: 0;
@@ -450,45 +444,6 @@ h2 {
   border-color: transparent;
 }
 
-.roll-result-area {
-  display: flex;
-  flex-direction: column;
-  gap: 6px;
-  width: 100%;
-}
-
-.roll-result-row {
-  display: flex;
-  align-items: center;
-  gap: 10px;
-  padding: 8px 12px;
-  border: 1px solid var(--line);
-  border-radius: 10px;
-  background: var(--panel);
-}
-
-.roll-result-row[hidden] {
-  display: none;
-}
-
-.roll-result-side {
-  min-width: 3em;
-  font-weight: 700;
-}
-
-.roll-result-face {
-  color: var(--neon-2);
-  font-weight: 700;
-}
-
-#roll-result-cpu .roll-result-face {
-  color: #fb7185;
-}
-
-.roll-result-effect {
-  font-weight: 700;
-}
-
 .command-area {
   display: flex;
   flex-direction: column;
@@ -548,7 +503,7 @@ h2 {
   width: 100%;
   max-width: 320px;
   aspect-ratio: 1 / 1;
-  object-fit: cover;
+  object-fit: contain;
   border-radius: 12px;
 }
 
@@ -579,8 +534,10 @@ h2 {
   background-image:
     linear-gradient(rgba(11, 10, 20, 0.15), rgba(11, 10, 20, 0.4)),
     var(--art);
-  background-size: cover;
+  background-size: contain;
   background-position: center;
+  background-repeat: no-repeat;
+  background-color: #1f1b38;
 }
 
 .art-tools {
@@ -690,7 +647,8 @@ h2 {
   width: 44px;
   height: 44px;
   border-radius: 50%;
-  background: linear-gradient(135deg, var(--neon), #6366f1) center / cover;
+  background: linear-gradient(135deg, var(--neon), #6366f1) center / contain no-repeat;
+  background-color: #6366f1;
   font-weight: 800;
 }
 
@@ -801,57 +759,72 @@ h2 {
   z-index: 8;
 }
 
-#effect-layer * {
-  pointer-events: none;
-}
-
-/* Turn_Cutin */
-.turn-cutin {
+/* Skill_Result_Popup：スキル結果を示すポップアップ */
+.skill-popup {
   position: absolute;
-  left: 50%;
-  top: 38%;
-  transform: translate(-50%, -50%);
-  padding: 14px 40px;
-  border-radius: 16px;
-  font-size: 2rem;
-  font-weight: 800;
-  letter-spacing: 0.06em;
+  /* left / top は JS（popupPlacementOf）が設定する */
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 10px 24px;
+  border-radius: 14px;
+  font-weight: 700;
   white-space: nowrap;
+  /* max-width / max-height は JS が設定する。はみ出しは隠す */
+  overflow: hidden;
+  pointer-events: none;
   color: #fff;
-  animation: cutin-pop 1200ms ease both;
+  animation: skill-popup-in 200ms ease both;
 }
 
-.turn-cutin.player {
+.skill-popup.player {
   background: linear-gradient(135deg, var(--neon), #6366f1);
-  box-shadow: 0 0 28px rgba(168, 85, 247, 0.7);
+  box-shadow: 0 0 24px rgba(168, 85, 247, 0.65);
 }
 
-.turn-cutin.cpu {
+.skill-popup.cpu {
   background: linear-gradient(135deg, #fb7185, #be123c);
-  box-shadow: 0 0 28px rgba(244, 63, 94, 0.6);
+  box-shadow: 0 0 24px rgba(244, 63, 94, 0.55);
 }
 
-@keyframes cutin-pop {
-  0% {
+.skill-popup-actor {
+  font-size: 0.9rem;
+  opacity: 0.9;
+}
+
+.skill-popup-face {
+  font-size: 1.4rem;
+  font-weight: 800;
+}
+
+.skill-popup-actor,
+.skill-popup-face,
+.skill-popup-effect {
+  flex: 0 0 auto;
+  /* 省略しない */
+}
+
+.skill-popup-name {
+  font-size: 1.2rem;
+  font-weight: 800;
+  min-width: 0;
+  max-width: 12em;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.skill-popup-effect {
+  font-size: 1rem;
+}
+
+@keyframes skill-popup-in {
+  from {
     opacity: 0;
-    transform: translate(-50%, -50%) scale(0.6);
   }
 
-  15% {
+  to {
     opacity: 1;
-    transform: translate(-50%, -50%) scale(1.08);
-  }
-
-  25% {
-    transform: translate(-50%, -50%) scale(1);
-  }
-
-  85% {
-    opacity: 1;
-  }
-
-  100% {
-    opacity: 0;
   }
 }
 
@@ -1082,7 +1055,7 @@ h2 {
   .fx-bolt,
   .fx-sparkle,
   .fx-float,
-  .turn-cutin,
+  .skill-popup,
   .fx-miss {
     animation: none !important;
     transition: none !important;
@@ -1109,7 +1082,7 @@ h2 {
 
   .fx-float,
   .fx-miss,
-  .turn-cutin {
+  .skill-popup {
     opacity: 1;
   }
 

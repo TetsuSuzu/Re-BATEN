@@ -81,7 +81,7 @@ sequenceDiagram
   F->>F: CPU 手番: Cutin 1200ms → 転がし → Effect（自HP/相手HP更新）
   F->>F: 最終HPをサーバー値へ同期, turn-no 更新
   alt 決着
-    F->>F: 800ms 待って S-05 へ
+    F->>F: 700ms 待って S-05 へ
   else 続行
     F->>F: 間 500ms → コマンド有効 → 次の Player Cutin
   end
@@ -203,7 +203,7 @@ interface Plan {
 
 `F.player = 0` のとき `dmgEff` は実際のダメージ以下になりうるが、ゲージの動きと数値が一致するので許容する。回復薬は 1 度に最大 30 しか回復せず、CPU の回復は `cpu_hp` にしか影響しないので、`dmgEff` と `healEff` は同時に正になることがない。CPU の被ダメージはアイテムの手番に発生しないため、`mid.cpu = B.cpu` として扱う。
 
-降参と鉛筆の交換は CPU 手番を持たない（要件 2.8）。降参は `result = "lose"` を受けて、Effect なしで 800 ms 後に結果画面へ進む。交換は現行どおり即時に表示を差し替え、コマンドを有効に戻す。
+降参と鉛筆の交換は CPU 手番を持たない（要件 2.8）。降参は `result = "lose"` を受けて、Effect なしで 700 ms 後に結果画面へ進む。交換は現行どおり即時に表示を差し替え、コマンドを有効に戻す。
 
 ### 4. `runPlan`（`app.js`、副作用）
 
@@ -219,7 +219,7 @@ async function runPlan(plan) {
     await withTimeout(playEffect(phase), 10000);  // 10 秒で打ち切り
     setActive(null);
     const last = i === plan.phases.length - 1;
-    await sleep(last && plan.result ? ENDING_DELAY : GAP);   // GAP=500, ENDING_DELAY=800
+    await sleep(last && plan.result ? ENDING_DELAY : GAP);   // GAP=500, ENDING_DELAY=700
   }
   syncFinalHp(plan);                              // サーバー値へ合わせる
 }
@@ -229,7 +229,7 @@ async function runPlan(plan) {
 - `setActive(side)` は、両側の `.active` クラスを外してから `side` にだけ付ける。引数が `null` なら全部外す。この実装により「強調が 2 側以上に出ない」ことを構造的に守る（要件 1.4〜1.6）。
 - Turn_Cutin の表示とバナーの更新は同じ `phase.cutin` を使うので、文言と色が必ず一致する（要件 1.7）。
 - Turn_Cutin の表示中は転がしと Effect を開始しない。`await showCutin` が 1200 ms で解決した直後に次の処理へ進む（要件 1.3）。
-- `plan.result` があり、かつ最終 Effect が終わった後は `sleep(800)`、その後 `showResult`。待機中は `busy` のままなので入力を受け付けない（要件 7.3）。
+- `plan.result` があり、かつ最終 Effect が終わった後は `sleep(700)`、その後 `showResult`。待機中は `busy` のままなので入力を受け付けない（要件 7.3）。
 - 勝敗確定を Cutin 表示中に検知した場合（`abortRun`）は、Cutin を消去し、転がしと Effect を開始せず、ハイライトを両側とも消す（要件 1.8）。
 - 失敗時（`planTurn` や表示で例外、または 10 秒停止）は、進行中の要素を除去し、`toast` でエラーを知らせ、`busy=false` にしてコマンドを有効に戻す。戦闘状態（`battle`）は書き換えない（要件 2.9）。
 
@@ -242,9 +242,9 @@ async function runPlan(plan) {
 | Attack_Effect | 弾（`div.fx-bolt`）が actor のステージ中心から target のステージ中心へ移動（CSS 変数 `--dx` / `--dy`）。到達時に target のステージと Fighter_Panel へ `.shake`（400 ms）、ステージ上に赤い `div.fx-flash`（400 ms）。Floating_Number を赤で表示 | 移動 ≤ 700 ms、全体 ≤ 1500 ms |
 | 強度 | `intensityOf(damage)`：`damage ≥ 20` で閃光の面積係数 1.6 と揺れ振幅 12px、`< 20` で 1.0 と 6px（比は 1.5 を超える）。`damage = 0` は閃光・揺れなし | |
 | Heal_Effect | actor のステージ/パネルに緑の粒（`div.fx-sparkle` × 8）が下から上へ。Floating_Number を緑で表示 | 全体 ≤ 1500 ms、終了後は粒を削除 |
-| Boost_Effect | `playEffect` の `boost` 分岐が Heal_Effect と同じ粒（`div.fx-sparkle` × 8）を生成し、オレンジ版のクラス `.fx-sparkle.boost`（`#fb923c`）を付ける。actor の Fighter_Panel 付近に `div.fx-float.boost`（オレンジ）で「強化！」を表示（`textContent`、1000 ms 後に除去）。HP は動かさない（`hp = []`）。`fx-sparkle` のアニメーションは Heal と共有する | 全体 ≤ 1500 ms、終了後は粒とラベルを削除 |
-| Miss_Effect | actor のステージに灰色（`#808080`、輝度 128 以下）の「MISS」。actor の鉛筆表示（`.stage`）を左右 ±8px、周期 100 ms で 300 ms 揺らして元の位置へ戻す。HP は動かさない | 「MISS」は 1000 ms、全体 ≤ 1500 ms |
-| Floating_Number | `div.fx-float`。`textContent` に文字列を設定。target の Fighter_Panel の矩形から計算した位置（パネル境界から 100px 以内）に置き、上へ移動して 1000 ms 後に除去 | 1000 ms |
+| Boost_Effect | `playEffect` の `boost` 分岐が Heal_Effect と同じ粒（`div.fx-sparkle` × 8）を生成し、オレンジ版のクラス `.fx-sparkle.boost`（`#fb923c`）を付ける。actor の Fighter_Panel 付近に `div.fx-float.boost`（オレンジ）で「強化！」を表示（`textContent`、700 ms 後に除去）。HP は動かさない（`hp = []`）。`fx-sparkle` のアニメーションは Heal と共有する | 全体 ≤ 1500 ms、終了後は粒とラベルを削除 |
+| Miss_Effect | actor のステージに灰色（`#808080`、輝度 128 以下）の「MISS」。actor の鉛筆表示（`.stage`）を左右 ±8px、周期 100 ms で 300 ms 揺らして元の位置へ戻す。HP は動かさない | 「MISS」は 700 ms、全体 ≤ 1500 ms |
+| Floating_Number | `div.fx-float`。`textContent` に文字列を設定。target の Fighter_Panel の矩形から計算した位置（パネル境界から 100px 以内）に置き、上へ移動して 700 ms 後に除去 | 700 ms |
 
 Floating_Number の座標は、`#effect-layer` と Fighter_Panel の `getBoundingClientRect()` の差から求める。
 

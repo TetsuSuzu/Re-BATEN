@@ -3,6 +3,8 @@ import * as THREE from "three";
 // ---- 画面の切り替え ----
 const screens = document.querySelectorAll(".screen");
 function show(id) {
+  // 確認画面には 3D 鉛筆を置かない（対戦画面から戻ったときに canvas を残さない）
+  if (id === "screen-confirm") pencilView.unmount();
   screens.forEach((s) => s.classList.toggle("active", s.id === id));
   window.scrollTo({ top: 0 });
   // 表示されてから大きさを合わせる（非表示のままでは幅が 0 になるため）
@@ -136,6 +138,11 @@ class PencilView {
     this.body.add(eraserMesh);
   }
 
+  unmount() {
+    this.renderer.domElement.parentNode?.removeChild(this.renderer.domElement);
+    this.mounted = null;
+  }
+
   mount(container) {
     if (this.mounted === container) return;
     container.appendChild(this.renderer.domElement);
@@ -258,9 +265,6 @@ function setPencil(p, { prev = null } = {}) {
   document.getElementById("char-desc").textContent = p.character.description;
   const changed = renderFaces(p.faces, { prev });
   renderLength();
-  pencilView.mount(document.getElementById("stage-confirm"));
-  pencilView.setShave(reviseCount);
-  pencilView.showFace(1);
   return changed;
 }
 
@@ -396,14 +400,12 @@ document.getElementById("start-btn").addEventListener("click", async () => {
   fillFighter("player", data.player, artUrl);
   fillFighter("cpu", data.cpu, null);
   document.getElementById("battle-log").innerHTML = "";
-  document.getElementById("roll-result-player").hidden = true;
-  document.getElementById("roll-result-cpu").hidden = true;
   pencilView.mount(document.getElementById("stage-battle-player"));
   pencilView.setShave(reviseCount); // 削った分だけ短い鉛筆で戦う
   pencilView.showFace(1);
   cpuView.mount(document.getElementById("stage-battle-cpu"));
   cpuView.showFace(1);
-  setBanner("あなたのターン！", "player");
+  setBanner(BANNER_TEXT.player, "player");
   renderBattle();
   show("screen-battle");
   refreshViews();
@@ -452,23 +454,26 @@ function renderCommands() {
   document.getElementById("swap-btn").disabled = busy || finished || !items.pencil_swap;
 }
 
+const BANNER_TEXT = { player: "あなたのターン！", cpu: "CPUのターン" };
+
 function setBanner(text, who) {
   document.getElementById("turn-banner").className = `turn-banner ${who}`;
   document.getElementById("turn-banner-text").textContent = text;
 }
 
-// ---- 対戦演出：Turn_Cutin・Active_Highlight・各エフェクト ----
-const CUTIN_MS = 1200;
+// ---- 対戦演出：Skill_Result_Popup・Active_Highlight・各エフェクト ----
 const EFFECT_TIMEOUT_MS = 10000;
 const BOLT_MS = 450; // 弾が Target に届くまで（HP 反映もこの時点。500ms 以内）
 const FLASH_MS = 400;
 const SHAKE_MS = 400;
-const FLOAT_MS = 1000;
-const MISS_MS = 1000;
+const FLOAT_MS = 700;
+const MISS_MS = 700;
 const WOBBLE_MS = 300;
 const SPARKLE_COUNT = 8;
 const HEAL_HP_DELAY_MS = 300;
 const BOOST_MS = 1300; // 粒（最大遅延 280ms + 1000ms）が終わるまで。1500ms 以内
+
+const POPUP_MARGIN_PX = 8; // ポップアップと .desk-bg の縁の間隔
 
 const effectLayer = () => document.getElementById("effect-layer");
 
@@ -518,11 +523,51 @@ function setActive(side) {
   }
 }
 
-// Turn_Cutin を 1200ms 表示してから取り除く
-async function showCutin(cutin) {
-  const el = addFx("turn-cutin", cutin.who, { text: cutin.text });
+// Effect_Layer 内の Skill_Result_Popup をすべて取り除く
+function clearSkillPopups() {
+  effectLayer().querySelectorAll(".skill-popup").forEach((el) => el.remove());
+}
+
+// Skill_Result_Popup を 1 つ表示し、SKILL_POPUP_MS 後に取り除く
+async function showSkillPopup(model) {
+  clearSkillPopups(); // 同時に 1 つだけにする
+  const el = document.createElement("div");
+  el.className = `skill-popup ${model.actor}`;
+  const parts = [
+    ["skill-popup-actor", model.actorLabel],
+    ["skill-popup-face", model.face],
+    ["skill-popup-name", model.name],
+    ["skill-popup-effect", model.effect],
+  ];
+  for (const [cls, text] of parts) {
+    const child = document.createElement("span");
+    child.className = cls;
+    child.textContent = text; // innerHTML は使わない
+    el.append(child);
+  }
+  effectLayer().append(el);
   try {
-    await sleep(CUTIN_MS);
+    // すべてビューポート座標の矩形。Actor・鉛筆は使わず、HP は HP_Area 全体を使う
+    const deskRect = document.querySelector(".desk-bg").getBoundingClientRect();
+    const hpAreaRect = document.querySelector(".battle-hp-area").getBoundingClientRect();
+    const stagesRect = document.querySelector(".battle-stages").getBoundingClientRect();
+    const layerRect = effectLayer().getBoundingClientRect();
+    const size = el.getBoundingClientRect();
+    // Battle_Stages 座標の位置
+    const pos = window.BattlePlan.popupPlacementOf({
+      deskRect,
+      hpAreaRect,
+      stagesRect,
+      popupWidth: size.width,
+      popupHeight: size.height,
+      margin: POPUP_MARGIN_PX,
+    });
+    // Effect_Layer 座標へ換算する
+    el.style.left = `${pos.left + (stagesRect.left - layerRect.left)}px`;
+    el.style.top = `${pos.top + (stagesRect.top - layerRect.top)}px`;
+    el.style.maxWidth = `${pos.width}px`;
+    el.style.maxHeight = `${pos.height}px`;
+    await sleep(window.BattlePlan.SKILL_POPUP_MS);
   } finally {
     el.remove();
   }
@@ -642,7 +687,7 @@ async function playEffect(phase) {
     else if (type === "heal") await healEffect(phase, created);
     else if (type === "boost") await boostEffect(phase, created);
     else if (type === "miss") await missEffect(phase, created);
-    else applyHpSteps(phase.hp, created); // none：Cutin とログのみ
+    else applyHpSteps(phase.hp, created); // none：HP 反映とログのみ
   } finally {
     for (const el of created) el.remove();
   }
@@ -650,17 +695,40 @@ async function playEffect(phase) {
 
 const withPlan = () => window.BattlePlan;
 
+// 再生中の Roll_Phase の flushLog。決着時の追記漏れ防止に使う
+let pendingLogFlush = null;
+
 // 計画を順に再生する。完了後にサーバーの最終 HP と状態へ合わせる
 async function runPlan(plan, res) {
   const { GAP_MS, ENDING_DELAY_MS } = withPlan();
   try {
     for (const [i, phase] of plan.phases.entries()) {
       setActive(phase.actor);
-      setBanner(phase.cutin.text, phase.cutin.who);
-      await showCutin(phase.cutin);
-      appendLog(phase.logLines);
-      if (phase.rollFace) await (phase.actor === "player" ? pencilView : cpuView).roll(phase.rollFace);
-      if (phase.rollRow) showRollRow(phase.actor, phase.rollRow);
+      setBanner(BANNER_TEXT[phase.actor], phase.actor);
+      let logged = false;
+      const flushLog = () => {
+        // Phase につき 1 回だけ追記する
+        if (logged) return;
+        logged = true;
+        pendingLogFlush = null;
+        appendLog(phase.logLines);
+      };
+      if (phase.skillPopup) {
+        // Roll_Phase：回転・表示中はログを追記せず、除去と同じ tick で追記する
+        pendingLogFlush = flushLog;
+        try {
+          if (phase.rollFace) await (phase.actor === "player" ? pencilView : cpuView).roll(phase.rollFace);
+          await withTimeout(showSkillPopup(phase.skillPopup), withPlan().POPUP_TIMEOUT_MS);
+        } finally {
+          clearSkillPopups(); // 失敗・タイムアウトでも取り除く
+          flushLog();
+        }
+      } else {
+        // Item・交換・降参：従来どおり Phase 先頭で追記する
+        appendLog(phase.logLines);
+        if (phase.rollFace) await (phase.actor === "player" ? pencilView : cpuView).roll(phase.rollFace);
+        clearSkillPopups();
+      }
       try {
         await withTimeout(playEffect(phase), EFFECT_TIMEOUT_MS);
       } catch (error) {
@@ -768,20 +836,6 @@ document.getElementById("surrender-btn").addEventListener("click", () =>
     prepare: (res) => appendLog([res.message]),
   })
 );
-function showRollRow(side, r) {
-  document.getElementById(`roll-face-${side}`).textContent = `面${r.face}`;
-  document.getElementById(`roll-effect-${side}`).textContent =
-    `${r.name}（${effectText(r)}）`;
-  document.getElementById(`roll-result-${side}`).hidden = false;
-}
-
-function effectText(side) {
-  if (side.type === "attack") return `${side.damage}ダメージ`;
-  if (side.type === "heal") return `HP${side.heal}回復`;
-  if (side.type === "boost") return "次の攻撃を強化";
-  return "何も起こらない";
-}
-
 function appendLog(lines) {
   const log = document.getElementById("battle-log");
   for (const line of lines) {
@@ -795,6 +849,8 @@ function appendLog(lines) {
 const RESULT_TEXT = { win: "勝ち！", lose: "負け…", draw: "引き分け" };
 
 function showResult(result) {
+  pendingLogFlush?.();
+  clearSkillPopups();
   document.getElementById("result-text").textContent = RESULT_TEXT[result];
   document.getElementById("result-detail").textContent =
     `あなた HP ${battle.player_hp} ／ CPU HP ${battle.cpu_hp}（${battle.turn - 1}ターン）`;

@@ -76,7 +76,7 @@
 
 1. WHEN 攻撃技の Effect が始まる, THE Effect_Layer SHALL 技を出した側のステージから Target_Side のステージへ向かって移動する Attack_Effect を、開始から 1500 ミリ秒以内に Target_Side のステージ中心へ到達するまで表示する
 2. WHEN Attack_Effect が Target_Side に到達する, THE Battle_Screen SHALL Target_Side のステージと Fighter_Panel を 400 ミリ秒間揺らし、Target_Side のステージ全体を覆う赤色の閃光を 400 ミリ秒間表示する
-3. WHEN Attack_Effect が Target_Side に到達する, THE Effect_Layer SHALL ダメージ量を示す Floating_Number（例：`-18`）を Target_Side の Fighter_Panel の境界から 100 ピクセル以内に赤色で表示し、表示開始から 1000 ミリ秒後に消去する
+3. WHEN Attack_Effect が Target_Side に到達する, THE Effect_Layer SHALL ダメージ量を示す Floating_Number（例：`-18`）を Target_Side の Fighter_Panel の境界から 100 ピクセル以内に赤色で表示し、表示開始から 700 ミリ秒後に消去する
 4. WHEN Attack_Effect が Target_Side に到達する, THE HP_Gauge SHALL Target_Side の HP をダメージ量だけ減らして表示する。ただし減算後の HP が 0 未満になる場合は 0 を表示する
 5. WHERE 攻撃のダメージが 20 以上である, THE Attack_Effect SHALL 閃光の面積を 20 未満の攻撃の 1.5 倍以上にし、揺れの振幅を 20 未満の攻撃の 1.5 倍以上にして表示する
 6. THE Attack_Effect SHALL 開始から 1500 ミリ秒以内に終了する
@@ -102,7 +102,7 @@
 
 #### Acceptance Criteria
 
-1. WHEN ミス技の Effect が始まる, THE Effect_Layer SHALL 技を出した側のステージに「MISS」の文字を灰色（R=G=B、輝度 128 以下の無彩色）で表示し、開始から 1000 ミリ秒間表示を維持した後に消す
+1. WHEN ミス技の Effect が始まる, THE Effect_Layer SHALL 技を出した側のステージに「MISS」の文字を灰色（R=G=B、輝度 128 以下の無彩色）で表示し、開始から 700 ミリ秒間表示を維持した後に消す
 2. WHEN Miss_Effect が表示される, THE Battle_Screen SHALL 技を出した側の鉛筆を水平方向に左右へ振幅 8 ピクセル、周期 100 ミリ秒で 300 ミリ秒間ぶらし、終了時に元の位置へ戻す
 3. WHEN Miss_Effect が表示される, THE HP_Gauge SHALL 双方の HP の数値表示とゲージの長さを Miss_Effect の開始前と終了後で同一に保つ
 4. THE Miss_Effect SHALL 開始から 1500 ミリ秒以内に、MISS の文字と鉛筆のぶれを含むすべての表示を終了する
@@ -128,10 +128,10 @@
 
 #### Acceptance Criteria
 
-1. WHEN Player の Effect の完了時点で CPU の HP が 0 になる, THE Battle_Screen SHALL その Effect を最後まで表示し、CPU の Action_Phase を表示せずに、最後の Effect の表示完了から 800 ミリ秒以上 1500 ミリ秒以下の間を置いて結果画面（S-05）へ遷移する
-2. WHEN CPU の Effect の完了時点で Player の HP が 0 になる, THE Battle_Screen SHALL その Effect を最後まで表示し、最後の Effect の表示完了から 800 ミリ秒以上 1500 ミリ秒以下の間を置いて結果画面（S-05）へ遷移する
+1. WHEN Player の Effect の完了時点で CPU の HP が 0 になる, THE Battle_Screen SHALL その Effect を最後まで表示し、CPU の Action_Phase を表示せずに、最後の Effect の表示完了から 700 ミリ秒以上 1500 ミリ秒以下の間を置いて結果画面（S-05）へ遷移する
+2. WHEN CPU の Effect の完了時点で Player の HP が 0 になる, THE Battle_Screen SHALL その Effect を最後まで表示し、最後の Effect の表示完了から 700 ミリ秒以上 1500 ミリ秒以下の間を置いて結果画面（S-05）へ遷移する
 3. WHILE 最後の Effect の表示完了から結果画面への遷移までの間, THE Battle_Screen SHALL Player の入力（コマンド選択、ボタン操作）を受け付けず、HP が 0 になった側の HP ゲージを 0 の状態で表示し続ける
-4. IF サーバーの応答が両者の HP を同時に 0 にした, THEN THE Battle_Screen SHALL Player の Effect、CPU の Effect の順に両方を最後まで表示し、最後の Effect の表示完了から 800 ミリ秒以上 1500 ミリ秒以下の間を置いて結果画面（S-05）へ遷移する
+4. IF サーバーの応答が両者の HP を同時に 0 にした, THEN THE Battle_Screen SHALL Player の Effect、CPU の Effect の順に両方を最後まで表示し、最後の Effect の表示完了から 700 ミリ秒以上 1500 ミリ秒以下の間を置いて結果画面（S-05）へ遷移する
 5. IF Effect の表示が 10 秒以内に完了しない, THEN THE Battle_Screen SHALL その Effect の表示を打ち切り、HP ゲージを最終値に更新したうえで結果画面（S-05）へ遷移する
 
 ### Requirement 8: 動きを抑える設定と表示の安全性
@@ -155,7 +155,7 @@
 #### Acceptance Criteria
 
 1. WHEN 強化（boost）技の Effect が始まる, THE Effect_Layer SHALL 技を出した側のステージと Fighter_Panel に、オレンジ色（#fb923c）の光の粒が下から上へ移動する Boost_Effect を表示する
-2. WHEN Boost_Effect が表示される, THE Effect_Layer SHALL 技を出した側の Fighter_Panel の境界から 100 ピクセル以内に、オレンジ色の Boost_Label「強化！」を表示し、表示開始から 1000 ミリ秒後に消去する
+2. WHEN Boost_Effect が表示される, THE Effect_Layer SHALL 技を出した側の Fighter_Panel の境界から 100 ピクセル以内に、オレンジ色の Boost_Label「強化！」を表示し、表示開始から 700 ミリ秒後に消去する
 3. WHEN Boost_Effect が表示される, THE HP_Gauge SHALL 双方の HP の数値表示とゲージの長さを Boost_Effect の開始前と終了後で同一に保つ
 4. THE Boost_Effect SHALL 開始から 1500 ミリ秒以内に、光の粒と Boost_Label を含むすべての表示を終了する
 5. WHILE Reduced_Motion が有効である, THE Boost_Effect SHALL 光の粒を移動させず、粒の色（#fb923c）と Boost_Label の文言・色を Reduced_Motion が無効の場合と同じ内容で表示する

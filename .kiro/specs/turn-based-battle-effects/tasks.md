@@ -90,14 +90,14 @@
     - `.turn-cutin`（`.player` / `.cpu` の色分け）、Active_Highlight（`.active`）
     - Attack：`.fx-bolt`（`--dx` / `--dy`）、`.fx-flash`（赤、400 ms）、`.shake`（400 ms、振幅は強度で切り替え）
     - Heal：`.fx-sparkle`（緑、下から上）、Miss：灰色（`#808080`）の「MISS」と `.miss-wobble`（±8px、周期 100 ms、300 ms）
-    - `.fx-float`（赤/緑、上へ移動、1000 ms）
+    - `.fx-float`（赤/緑、上へ移動、800 ms）
     - `@media (prefers-reduced-motion: reduce)` で移動系アニメーションと transition を無効にする（色・文言は変えない）
     - _Requirements: 1.4, 1.5, 3.1, 3.2, 3.3, 3.5, 4.1, 5.1, 5.2, 8.1, 8.2, 8.3_
 
   - [x] 4.3 `frontend/app.js` にエフェクトの描画関数を追加する
     - `showCutin`（1200 ms 表示後に除去）、`setActive(side|null)`（両側の `.active` を外してから 1 側だけに付ける）
     - `playEffect(phase)`：攻撃・回復・ミス・`none` を再生し、当たったタイミング（開始から 500 ms 以内）で `hp` の各ステップを `setHp` に反映する
-    - Floating_Number は `#effect-layer` と Fighter_Panel の `getBoundingClientRect()` から位置を計算し、1000 ms 後に除去する
+    - Floating_Number は `#effect-layer` と Fighter_Panel の `getBoundingClientRect()` から位置を計算し、800 ms 後に除去する
     - Floating_Number、ログ、MISS、Cutin はすべて `textContent` で設定する（`innerHTML` を使わない）
     - Effect 終了後 500 ms 以内に子要素を `remove()` する。`sleep` と `withTimeout`（10 秒、`Promise.race`）を用意する
     - HP は `Math.max(0, Math.min(100, n))` で丸めてからゲージ幅に使う
@@ -110,9 +110,9 @@
 
   - [x] 4.5 `runPlan` を実装し、`takeAction` に配線する
     - `takeAction` を、応答を受けて `planTurn` で計画を作り `runPlan` で再生する形に置き換える（鉛筆を転がす、回復薬などのコマンド、降参、交換のすべて）
-    - `runPlan`：`setActive` → バナーと Cutin（同じ `phase.cutin`）→ ログ追加 → 鉛筆の転がし → 結果行 → `playEffect` → 間（GAP 500 ms、決着時は 800 ms）の順に進める。Cutin 中は転がしと Effect を開始しない
+    - `runPlan`：`setActive` → バナーと Cutin（同じ `phase.cutin`）→ ログ追加 → 鉛筆の転がし → 結果行 → `playEffect` → 間（GAP 500 ms、決着時は 700 ms）の順に進める。Cutin 中は転がしと Effect を開始しない
     - 再生中は `busy` を保ち、コマンドを無効にする。完了後 100 ms 以内に有効へ戻し、`turn-no` を更新し、`syncFinalHp` でサーバーの最終 HP に合わせる
-    - 決着時は最後の Effect の 800 ms 後に `showResult`。待機中は入力を受け付けない。10 秒で Effect を打ち切り、最終 HP を反映して結果画面へ進む
+    - 決着時は最後の Effect の 700 ms 後に `showResult`。待機中は入力を受け付けない。10 秒で Effect を打ち切り、最終 HP を反映して結果画面へ進む
     - Cutin 中に勝敗が確定した場合は、Cutin を消し、転がしと Effect を開始せず、ハイライトを消す
     - 失敗時（API 失敗、`planTurn` の例外、10 秒停止）は `toast` でエラー表示し、`battle` を書き換えず、`busy=false` にして 1 秒以内にコマンドを有効に戻す
     - `finally` で `#effect-layer` の子要素を全除去し、`setActive(null)` を呼ぶ
@@ -154,7 +154,7 @@
 
   - [x] 7.3 `frontend/app.js` の `playEffect` に `boost` 分岐を追加する
     - Heal_Effect と同じ粒（`div.fx-sparkle` × 8）を生成して `boost` クラスを付ける
-    - `phase.label`（「強化！」）を `div.fx-float.boost` に `textContent` で設定し、actor の Fighter_Panel 付近に表示して 1000 ms 後に除去する
+    - `phase.label`（「強化！」）を `div.fx-float.boost` に `textContent` で設定し、actor の Fighter_Panel 付近に表示して 700 ms 後に除去する
     - HP は変更しない。Effect は 1500 ms 以内に終え、終了後 500 ms 以内に粒とラベルを `remove()` する
     - Reduced_Motion でも同じ色と文言で表示する（粒は動かさない）
     - 依存：7.1（`boost` の Phase）と 7.2（CSS クラス）
