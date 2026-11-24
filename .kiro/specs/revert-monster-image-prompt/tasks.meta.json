@@ -1,0 +1,124 @@
+{
+  "pbtResults": {
+    "1. Write bug condition exploration test": {
+      "status": "passed",
+      "failingExample": "build_prompt(name='0', description='0') returns 'Illustration of a creature or monster ... Follow the type and body shape described above. The whole body is fully visible, centered, with a generous margin around it. colorful, cute, anime style, plain background'; SYSTEM_PROMPT lacks 'キャラクター名' (has 'モンスター名'); REVISE_PROMPT contains '人型に寄せない'",
+      "lastRunTimestamp": 1795481193117
+    },
+    "3.2 Verify bug condition exploration test now passes": {
+      "status": "passed",
+      "lastRunTimestamp": 1795481483285
+    }
+  },
+  "executionHistory": {
+    "1. Write bug condition exploration test": [
+      {
+        "executionId": "4c7e6bdf-2e38-45be-b336-221ca8e0a845",
+        "chatSessionId": "sess_cd6d20e7-544b-4191-9a30-6b8d1a8ce7be",
+        "timestamp": 1795481117962
+      },
+      {
+        "executionId": "4c7e6bdf-2e38-45be-b336-221ca8e0a845",
+        "chatSessionId": "sess_cd6d20e7-544b-4191-9a30-6b8d1a8ce7be",
+        "timestamp": 1795481124857
+      },
+      {
+        "executionId": "4c7e6bdf-2e38-45be-b336-221ca8e0a845",
+        "chatSessionId": "sess_cd6d20e7-544b-4191-9a30-6b8d1a8ce7be",
+        "timestamp": 1795481203175
+      }
+    ],
+    "2. Write preservation property tests (BEFORE implementing fix)": [
+      {
+        "executionId": "4c7e6bdf-2e38-45be-b336-221ca8e0a845",
+        "chatSessionId": "sess_cd6d20e7-544b-4191-9a30-6b8d1a8ce7be",
+        "timestamp": 1795481118270
+      },
+      {
+        "executionId": "4c7e6bdf-2e38-45be-b336-221ca8e0a845",
+        "chatSessionId": "sess_cd6d20e7-544b-4191-9a30-6b8d1a8ce7be",
+        "timestamp": 1795481206244
+      },
+      {
+        "executionId": "4c7e6bdf-2e38-45be-b336-221ca8e0a845",
+        "chatSessionId": "sess_cd6d20e7-544b-4191-9a30-6b8d1a8ce7be",
+        "timestamp": 1795481411927
+      }
+    ],
+    "3.1 Implement the fix": [
+      {
+        "executionId": "4c7e6bdf-2e38-45be-b336-221ca8e0a845",
+        "chatSessionId": "sess_cd6d20e7-544b-4191-9a30-6b8d1a8ce7be",
+        "timestamp": 1795481118560
+      },
+      {
+        "executionId": "4c7e6bdf-2e38-45be-b336-221ca8e0a845",
+        "chatSessionId": "sess_cd6d20e7-544b-4191-9a30-6b8d1a8ce7be",
+        "timestamp": 1795481415918
+      },
+      {
+        "executionId": "4c7e6bdf-2e38-45be-b336-221ca8e0a845",
+        "chatSessionId": "sess_cd6d20e7-544b-4191-9a30-6b8d1a8ce7be",
+        "timestamp": 1795481463485
+      }
+    ],
+    "3.2 Verify bug condition exploration test now passes": [
+      {
+        "executionId": "4c7e6bdf-2e38-45be-b336-221ca8e0a845",
+        "chatSessionId": "sess_cd6d20e7-544b-4191-9a30-6b8d1a8ce7be",
+        "timestamp": 1795481118914
+      },
+      {
+        "executionId": "4c7e6bdf-2e38-45be-b336-221ca8e0a845",
+        "chatSessionId": "sess_cd6d20e7-544b-4191-9a30-6b8d1a8ce7be",
+        "timestamp": 1795481466474
+      },
+      {
+        "executionId": "4c7e6bdf-2e38-45be-b336-221ca8e0a845",
+        "chatSessionId": "sess_cd6d20e7-544b-4191-9a30-6b8d1a8ce7be",
+        "timestamp": 1795481489419
+      }
+    ],
+    "3.3 Verify preservation tests still pass": [
+      {
+        "executionId": "4c7e6bdf-2e38-45be-b336-221ca8e0a845",
+        "chatSessionId": "sess_cd6d20e7-544b-4191-9a30-6b8d1a8ce7be",
+        "timestamp": 1795481119290
+      },
+      {
+        "executionId": "4c7e6bdf-2e38-45be-b336-221ca8e0a845",
+        "chatSessionId": "sess_cd6d20e7-544b-4191-9a30-6b8d1a8ce7be",
+        "timestamp": 1795481490213
+      },
+      {
+        "executionId": "4c7e6bdf-2e38-45be-b336-221ca8e0a845",
+        "chatSessionId": "sess_cd6d20e7-544b-4191-9a30-6b8d1a8ce7be",
+        "timestamp": 1795481507616
+      }
+    ],
+    "4. Checkpoint - Ensure all tests pass": [
+      {
+        "executionId": "4c7e6bdf-2e38-45be-b336-221ca8e0a845",
+        "chatSessionId": "sess_cd6d20e7-544b-4191-9a30-6b8d1a8ce7be",
+        "timestamp": 1795481119540
+      },
+      {
+        "executionId": "4c7e6bdf-2e38-45be-b336-221ca8e0a845",
+        "chatSessionId": "sess_cd6d20e7-544b-4191-9a30-6b8d1a8ce7be",
+        "timestamp": 1795481508545
+      },
+      {
+        "executionId": "4c7e6bdf-2e38-45be-b336-221ca8e0a845",
+        "chatSessionId": "sess_cd6d20e7-544b-4191-9a30-6b8d1a8ce7be",
+        "timestamp": 1795481623792
+      }
+    ],
+    "3. Fix for monster-oriented prompts (revert to 9706b24~1)": [
+      {
+        "executionId": "4c7e6bdf-2e38-45be-b336-221ca8e0a845",
+        "chatSessionId": "sess_cd6d20e7-544b-4191-9a30-6b8d1a8ce7be",
+        "timestamp": 1795481508046
+      }
+    ]
+  }
+}

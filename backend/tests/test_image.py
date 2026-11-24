@@ -33,7 +33,7 @@ def test_generate_image_api_error_raises():
 
 
 def test_image_endpoint(monkeypatch):
-    monkeypatch.setattr(image, "generate_image", lambda pencil, invoke=None: PNG)
+    monkeypatch.setattr(image, "generate_image", lambda pencil, invoke=None, theme=None: PNG)
     client = TestClient(main.app)
     main._save_pencil("abc", DEFAULT_PENCIL)
     res = client.post("/api/battle-pencils/abc/image")
@@ -45,7 +45,7 @@ def test_image_endpoint_404_and_502(monkeypatch):
     client = TestClient(main.app)
     assert client.post("/api/battle-pencils/none/image").status_code == 404
 
-    def fail(pencil, invoke=None):
+    def fail(pencil, invoke=None, theme=None):
         raise image.ImageGenerationError("x")
 
     monkeypatch.setattr(image, "generate_image", fail)

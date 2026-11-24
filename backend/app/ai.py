@@ -19,7 +19,7 @@ SYSTEM_PROMPT = """あなたは、平成初期の「バトル鉛筆（バトエ�
 
 {
   "name": "バトエン名",
-  "character": { "name": "モンスター名", "description": "種類・体型・見た目の特徴が分かる短い説明" },
+  "character": { "name": "キャラクター名", "description": "短い説明" },
   "hp": 100,
   "faces": [
     { "face": 1, "name": "技名", "type": "attack", "power": 15, "text": "効果の説明" }
@@ -31,8 +31,7 @@ SYSTEM_PROMPT = """あなたは、平成初期の「バトル鉛筆（バトエ�
 - type は attack / heal / miss / boost のいずれか。
 - power は整数。attack は 0〜30、heal は 0〜20、boost は 0〜15、miss は 0。
 - 遊べるよう、攻撃・回復・ミス・強化をバランスよく散らす。
-- キャラクターは人型に限らず、テーマに合ったモンスターにする。種類（獣・鳥・爬虫類・昆虫・植物・無機物・幻獣など）と体型（四足・翼がある・多脚・球体・細長いなど）を毎回テーマに合わせて変え、人型に偏らせない。
-- description には、種類・体型・色・特徴的な部位など、見た目が絵にできる具体的な情報を入れる。
+- character の name と description に、テーマの要素（種類・特徴・職業・属性など）を含め、テーマに沿わせる。
 """
 
 REVISE_PROMPT = """次のバトエンのJSONを、ユーザーの指示に従って改造してください。
@@ -43,7 +42,7 @@ REVISE_PROMPT = """次のバトエンのJSONを、ユーザーの指示に従っ
 - 指示に合わせて変更した面は、技名（name）と効果の説明（text）も内容に合わせて新しく付け直す。技名は変更前と同じにしない。
 - 変更しなかった面は、そのまま残す。
 - キャラクターの見た目や設定を変える指示のときは、character の name と description も更新する。
-- キャラクターは人型に限らないモンスターとして扱い、種類と体型が分かる見た目の description にする。人型に寄せない。
+- ユーザーの指示でキャラクターの見た目や設定を変える場合を除き、character はテーマに沿ったまま保つ。
 """
 
 InvokeFn = Callable[[str, str], str]
@@ -56,12 +55,38 @@ def generate_pencil(theme: str, invoke: InvokeFn | None = None) -> Pencil:
     return _ask_with_retry(SYSTEM_PROMPT, prompt, invoke, fallback=DEFAULT_PENCIL)
 
 
-def revise_pencil(pencil: Pencil, instruction: str, invoke: InvokeFn | None = None) -> Pencil:
+def revise_pencil(
+    pencil: Pencil,
+    instruction: str,
+    invoke: InvokeFn | None = None,
+    theme: str | None = None,
+) -> Pencil:
     """自然言語の指示でバトエンを改造する。失敗時は元のバトエンを返す。"""
     invoke = invoke or bedrock_invoke
     current = json.dumps(pencil.model_dump(), ensure_ascii=False)
     prompt = f"現在のバトエン：\n{current}\n\n指示：{instruction}"
+    if theme:
+        prompt = f"テーマ：{theme}\n{prompt}"
     return _ask_with_retry(REVISE_PROMPT, prompt, invoke, fallback=pencil)
+
+
+TRANSLATE_THEME_PROMPT = (
+    "次の日本語のテーマを、画像生成用の短い英語の名詞句に訳してください。"
+    "訳だけを1行で出力してください。"
+)
+_THEME_EN_MAX = 120
+
+
+def translate_theme(theme: str, invoke: InvokeFn | None = None) -> str | None:
+    """テーマを画像生成用に英訳する。失敗または空の結果では None を返す（再試行しない）。"""
+    invoke = invoke or bedrock_invoke
+    try:
+        text = invoke(TRANSLATE_THEME_PROMPT, theme)
+    except Exception as error:
+        logger.warning("テーマの英訳に失敗: %s", error)
+        return None
+    result = " ".join((text or "").split())[:_THEME_EN_MAX].strip()
+    return result or None
 
 
 def _ask_with_retry(system: str, prompt: str, invoke: InvokeFn, fallback: Pencil) -> Pencil:
