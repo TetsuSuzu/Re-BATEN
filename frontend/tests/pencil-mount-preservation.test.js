@@ -9,6 +9,8 @@ import path from "node:path";
 
 const ROOT = path.resolve(__dirname, "..");
 const APP_SOURCE = fs.readFileSync(path.join(ROOT, "app.js"), "utf8");
+const I18N_SOURCE = fs.readFileSync(path.join(ROOT, "i18n.js"), "utf8");
+const PLAN_SOURCE = fs.readFileSync(path.join(ROOT, "battle-plan.js"), "utf8");
 const INDEX_HTML = fs.readFileSync(path.join(ROOT, "index.html"), "utf8");
 const BODY_HTML = INDEX_HTML.match(/<body[^>]*>([\s\S]*)<\/body>/i)[1].replace(/<script[\s\S]*?<\/script>/gi, "");
 
@@ -81,10 +83,11 @@ function makeFaces(seed) {
 const fighter = (name) => ({ name, character: { name: `${name}キャラ`, description: "説明" }, faces: makeFaces(name) });
 
 function installFetch({ reviseCount = 0, maxRevise = 3, image = "data:image/png;base64,AAA=" } = {}) {
-  globalThis.fetch = vi.fn(async (url) => {
+  globalThis.fetch = vi.fn(async (rawUrl) => {
+    const url = String(rawUrl).split(/[?#]/)[0]; // locale クエリ等を除いたパスで判定する
     const body = url.endsWith("/image")
       ? { image }
-      : url === "/api/battle-pencils"
+      : url.endsWith("/api/battle-pencils")
         ? { id: "p1", revise_count: reviseCount, max_revise_count: maxRevise, pencil: fighter("自分") }
         : { id: "b1", player: fighter("自分"), cpu: fighter("敵"), player_hp: 100, cpu_hp: 100, turn: 1, player_items: {}, result: null };
     return { ok: true, json: async () => body };
@@ -94,9 +97,13 @@ function installFetch({ reviseCount = 0, maxRevise = 3, image = "data:image/png;
 async function boot(fetchOpts) {
   globalThis.__renderers = [];
   document.body.innerHTML = BODY_HTML;
+  window.localStorage.setItem("re-baten:locale", "ja"); // 文言の期待値は日本語
   installFetch(fetchOpts);
   const code = APP_SOURCE.replace(/^import \* as THREE from "three";/m, "const THREE = globalThis.__THREE;");
   globalThis.__THREE = makeThree();
+  // app.js が参照する window.I18n / window.BattlePlan（index.html では通常 script で先に読み込まれる）
+  new Function(I18N_SOURCE)();
+  new Function(PLAN_SOURCE)();
   new Function(code)();
   return { player: globalThis.__renderers[0], cpu: globalThis.__renderers[1] };
 }

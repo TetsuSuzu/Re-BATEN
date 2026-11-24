@@ -4,7 +4,7 @@
 <head>
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1" />
-  <title>バトエン復活</title>
+  <title data-i18n="doc.title">バトエン復活</title>
   <link rel="stylesheet" href="styles.css" />
   <script type="importmap">
     {
@@ -16,21 +16,27 @@
 </head>
 
 <body>
+  <!-- 言語切り替え（全画面で操作可能。.app の外に置く） -->
+  <div id="lang-switcher" class="lang-switcher" role="group" aria-label="言語の切り替え" data-i18n-attr="aria-label:aria.languageSwitcher">
+    <button type="button" class="lang-btn" data-lang="ja" lang="ja" aria-pressed="true" data-i18n="lang.ja">日本語</button>
+    <button type="button" class="lang-btn" data-lang="en" lang="en" aria-pressed="false" data-i18n="lang.en">English</button>
+  </div>
+
   <main class="app">
     <!-- S-01 タイトル -->
     <section id="screen-title" class="screen active">
-      <h1 class="title">バトエン<span>復活</span></h1>
-      <p class="lead">テーマを入れると、AIがえんぴつとキャラクターを作ります。</p>
-      <button class="btn primary" data-go="screen-theme">はじめる</button>
+      <h1 class="title"><span data-i18n="title.headingMain" style="color:inherit;text-shadow:none;margin-left:0">バトエン</span><span data-i18n="title.headingAccent">復活</span></h1>
+      <p class="lead" data-i18n="title.lead">テーマを入れると、AIがえんぴつとキャラクターを作ります。</p>
+      <button class="btn primary" data-go="screen-theme" data-i18n="title.start">はじめる</button>
     </section>
 
     <!-- S-02 テーマ入力 -->
     <section id="screen-theme" class="screen">
-      <h2>テーマを入力</h2>
-      <p class="hint">例：校長先生 ／ 炎を操る猫 ／ AWSアーキテクト</p>
-      <input id="theme-input" class="text-input" type="text" maxlength="40" placeholder="テーマを入力" />
-      <button id="generate-btn" class="btn primary">生成する</button>
-      <button class="btn ghost" data-go="screen-title">もどる</button>
+      <h2 data-i18n="theme.heading">テーマを入力</h2>
+      <p class="hint" data-i18n="theme.hint">例：校長先生 ／ 炎を操る猫 ／ AWSアーキテクト</p>
+      <input id="theme-input" class="text-input" type="text" maxlength="40" placeholder="テーマを入力" aria-label="テーマ" data-i18n-attr="placeholder:theme.placeholder,aria-label:aria.themeInput" />
+      <button id="generate-btn" class="btn primary" data-i18n="theme.generate">生成する</button>
+      <button class="btn ghost" data-go="screen-title" data-i18n="theme.back">もどる</button>
     </section>
 
     <!-- S-03 バトエン確認・改造 -->
@@ -47,17 +53,17 @@
       <div class="art-tools">
         <label class="art-auto">
           <input type="checkbox" id="auto-art" checked />
-          生成・改造のたびにイラストも自動で作る（1枚 約$0.04）
+          <span data-i18n="confirm.autoArt">生成・改造のたびにイラストも自動で作る（1枚 約$0.04）</span>
         </label>
-        <button id="image-btn" class="btn ghost" type="button">イラストを再生成</button>
+        <button id="image-btn" class="btn ghost" type="button" data-i18n="confirm.imageRegenerate">イラストを再生成</button>
         <span id="art-status" class="hint" hidden></span>
       </div>
 
       <h2 id="pencil-name">―</h2>
 
       <!-- 改造回数インジケーター（鉛筆の長さ表現） -->
-      <div class="pencil-length-wrap" id="pencil-length-wrap">
-        <span class="pencil-length-label">鉛筆の長さ</span>
+      <div class="pencil-length-wrap" id="pencil-length-wrap" role="group" aria-label="鉛筆の長さ" data-i18n-attr="aria-label:aria.pencilLength">
+        <span class="pencil-length-label" data-i18n="confirm.pencilLength.label">鉛筆の長さ</span>
         <div class="pencil-length-bar">
           <div class="pencil-length-fill" id="pencil-length-fill"></div>
           <div class="pencil-length-segments" id="pencil-length-segments"></div>
@@ -70,13 +76,13 @@
 
       <!-- 改造UI -->
       <div class="revise">
-        <input id="revise-input" class="text-input" type="text" maxlength="200" placeholder="例：もっと強そうにして" />
-        <button id="revise-btn" class="btn">改造する</button>
+        <input id="revise-input" class="text-input" type="text" maxlength="200" placeholder="例：もっと強そうにして" aria-label="改造の指示" data-i18n-attr="placeholder:confirm.revise.placeholder,aria-label:aria.reviseInput" />
+        <button id="revise-btn" class="btn" data-i18n="confirm.revise.button">改造する</button>
       </div>
 
       <div class="row">
-        <button class="btn ghost" data-go="screen-theme">作り直す</button>
-        <button id="start-btn" class="btn primary">この内容で対戦</button>
+        <button class="btn ghost" data-go="screen-theme" data-i18n="confirm.redo">作り直す</button>
+        <button id="start-btn" class="btn primary" data-i18n="confirm.startBattle">この内容で対戦</button>
       </div>
     </section>
 
@@ -86,10 +92,10 @@
       <div class="battle-hp-area">
         <!-- プレイヤー側 -->
         <div class="battle-fighter player-side">
-          <div class="fighter-name" id="player-fighter-name">あなた</div>
+          <div class="fighter-name" id="player-fighter-name" data-i18n="battle.fighter.player">あなた</div>
           <div class="fighter-char-mini" id="player-char-mini"></div>
           <div class="hp-gauge-wrap">
-            <div class="hp-gauge-label">HP</div>
+            <div class="hp-gauge-label" data-i18n="battle.hp">HP</div>
             <div class="hp-gauge-track">
               <div class="hp-gauge-fill player-fill" id="player-hp-fill"></div>
               <div class="hp-gauge-shine"></div>
@@ -97,26 +103,26 @@
             <div class="hp-gauge-num" id="player-hp-text">100</div>
           </div>
           <div class="boost-indicator" id="player-boost-indicator" hidden>
-            ⚡ BOOST <span id="player-boost-num">0</span>
+            <span data-i18n="battle.boost.label">⚡ BOOST</span> <span id="player-boost-num">0</span>
           </div>
         </div>
 
         <!-- ターン表示（中央） -->
         <div class="battle-center">
           <div class="turn-display">
-            <div class="turn-label">TURN</div>
+            <div class="turn-label" data-i18n="battle.turn.label">TURN</div>
             <div class="turn-num" id="turn-no">1</div>
-            <div class="turn-max">/ 20</div>
+            <div class="turn-max" data-i18n="battle.turn.max">/ 20</div>
           </div>
-          <div class="vs-label">VS</div>
+          <div class="vs-label" data-i18n="battle.vs">VS</div>
         </div>
 
         <!-- CPU側 -->
         <div class="battle-fighter cpu-side">
-          <div class="fighter-name" id="cpu-fighter-name">CPU</div>
+          <div class="fighter-name" id="cpu-fighter-name" data-i18n="battle.fighter.cpu">CPU</div>
           <div class="fighter-char-mini" id="cpu-char-mini"></div>
           <div class="hp-gauge-wrap">
-            <div class="hp-gauge-label">HP</div>
+            <div class="hp-gauge-label" data-i18n="battle.hp">HP</div>
             <div class="hp-gauge-track cpu-track">
               <div class="hp-gauge-fill cpu-fill" id="cpu-hp-fill"></div>
               <div class="hp-gauge-shine"></div>
@@ -124,7 +130,7 @@
             <div class="hp-gauge-num" id="cpu-hp-text">100</div>
           </div>
           <div class="boost-indicator cpu-boost" id="cpu-boost-indicator" hidden>
-            ⚡ BOOST <span id="cpu-boost-num">0</span>
+            <span data-i18n="battle.boost.label">⚡ BOOST</span> <span id="cpu-boost-num">0</span>
           </div>
         </div>
       </div>
@@ -134,12 +140,12 @@
         <!-- 机の上の背景 -->
         <div class="desk-bg">
           <div class="battle-stage-wrap player-stage-wrap">
-            <div class="stage-label">あなた</div>
+            <div class="stage-label" data-i18n="battle.fighter.player">あなた</div>
             <div id="stage-battle-player" class="stage battle-stage"></div>
           </div>
           <div class="battle-stage-sep"></div>
           <div class="battle-stage-wrap cpu-stage-wrap">
-            <div class="stage-label">CPU</div>
+            <div class="stage-label" data-i18n="battle.fighter.cpu">CPU</div>
             <div id="stage-battle-cpu" class="stage battle-stage"></div>
           </div>
         </div>
@@ -147,26 +153,26 @@
 
       <!-- ターン状態バナー -->
       <div class="turn-banner" id="turn-banner">
-        <span id="turn-banner-text">あなたのターン！</span>
+        <span id="turn-banner-text" data-i18n="battle.turnBanner.player">あなたのターン！</span>
       </div>
 
       <!-- バトルログ -->
-      <ul id="battle-log" class="log"></ul>
+      <ul id="battle-log" class="log" aria-label="対戦ログ" data-i18n-attr="aria-label:aria.battleLog"></ul>
 
       <!-- コマンドボタン群 -->
-      <div class="command-area" id="command-area">
-        <button id="roll-btn" class="btn primary big cmd-roll">🎲 鉛筆を転がす</button>
+      <div class="command-area" id="command-area" role="group" aria-label="コマンド" data-i18n-attr="aria-label:aria.commands">
+        <button id="roll-btn" class="btn primary big cmd-roll" data-i18n="battle.cmd.roll">🎲 鉛筆を転がす</button>
         <div class="sub-commands">
           <button id="item-heal-btn" class="btn cmd-item" data-item="heal_potion">
-            💊 回復薬 <span class="item-count" id="item-heal-count">×2</span>
+            <span data-i18n="battle.cmd.healPotion">💊 回復薬</span> <span class="item-count" id="item-heal-count">×2</span>
           </button>
           <button id="item-power-btn" class="btn cmd-item" data-item="power_stone">
-            💎 パワーストーン <span class="item-count" id="item-power-count">×1</span>
+            <span data-i18n="battle.cmd.powerStone">💎 パワーストーン</span> <span class="item-count" id="item-power-count">×1</span>
           </button>
           <button id="swap-btn" class="btn cmd-item" data-command="swap_pencil">
-            🔁 鉛筆を交換 <span class="item-count" id="swap-count">×1</span>
+            <span data-i18n="battle.cmd.swap">🔁 鉛筆を交換</span> <span class="item-count" id="swap-count">×1</span>
           </button>
-          <button id="surrender-btn" class="btn cmd-surrender">🏳 降参する</button>
+          <button id="surrender-btn" class="btn cmd-surrender" data-i18n="battle.cmd.surrender">🏳 降参する</button>
         </div>
       </div>
 
@@ -179,18 +185,19 @@
       <div class="result-emblem" id="result-emblem"></div>
       <h2 id="result-text">―</h2>
       <p class="hint" id="result-detail"></p>
-      <button id="again-btn" class="btn primary">もう一度</button>
+      <button id="again-btn" class="btn primary" data-i18n="result.again">もう一度</button>
     </section>
 
     <div id="loading" class="loading" hidden>
       <div class="loading-inner">
         <div class="loading-pencil">✏️</div>
-        <p id="loading-msg">鉛筆を削っています…</p>
+        <p id="loading-msg" data-i18n="loading.message">鉛筆を削っています…</p>
       </div>
     </div>
     <div id="toast" class="toast" hidden></div>
   </main>
 
+  <script src="i18n.js"></script>
   <script src="battle-plan.js"></script>
   <script type="module" src="app.js"></script>
 </body>

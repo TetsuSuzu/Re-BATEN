@@ -6,6 +6,7 @@ AIの出力は信用せず、サーバー側で必ず検証する。
 - 攻撃力・回復量・次の攻撃の強化量は上限でクリップする。
 """
 
+from app.i18n import t
 from app.schemas import Character, Face, Pencil
 
 MAX_HP = 100
@@ -13,8 +14,44 @@ POWER_CAP = {"attack": 30, "heal": 20, "boost": 15, "miss": 0}
 BOOST_STACK_CAP = 30
 VALID_TYPES = set(POWER_CAP)
 
+# ひらがな・カタカナ・CJK統合漢字・半角カタカナ
+_JAPANESE_RANGES = (
+    (0x3040, 0x309F),
+    (0x30A0, 0x30FF),
+    (0x4E00, 0x9FFF),
+    (0xFF66, 0xFF9F),
+)
 
-def normalize_pencil(raw: dict) -> Pencil:
+
+def contains_japanese_script(text: str) -> bool:
+    """日本語の文字（かな・漢字・半角カナ）を1文字でも含むか。"""
+    return any(lo <= ord(ch) <= hi for ch in text for lo, hi in _JAPANESE_RANGES)
+
+
+def display_text_fields(pencil: Pencil) -> dict[str, str]:
+    """表示用の文字列15個（鉛筆名、キャラクター名・説明、各面の技名・効果説明）を返す。"""
+    fields: dict[str, str] = {
+        "name": pencil.name,
+        "character.name": pencil.character.name,
+        "character.description": pencil.character.description,
+    }
+    for face in pencil.faces:
+        fields[f"faces[{face.face}].name"] = face.name
+        fields[f"faces[{face.face}].text"] = face.text
+    return fields
+
+
+def validate_english_output(pencil: Pencil) -> None:
+    """表示用文字列に日本語の文字が含まれていれば ValueError。
+
+    メッセージには検出フィールド名のみを含め、応答本文は含めない。
+    """
+    for field, value in display_text_fields(pencil).items():
+        if contains_japanese_script(value):
+            raise ValueError(f"英語出力に日本語の文字が含まれています: {field}")
+
+
+def normalize_pencil(raw: dict, locale: str = "ja") -> Pencil:
     """AIが返したdictを検証・補正して Pencil を返す。不正なら ValueError。"""
     faces_raw = raw.get("faces")
     if not isinstance(faces_raw, list):
@@ -39,7 +76,7 @@ def normalize_pencil(raw: dict) -> Pencil:
 
         faces[number] = Face(
             face=number,
-            name=str(item.get("name") or f"技{number}")[:20],
+            name=str(item.get("name") or t(locale, "pencil.default.face_name", number=number))[:20],
             type=face_type,
             power=power,
             text=str(item.get("text") or "")[:60],
@@ -50,12 +87,12 @@ def normalize_pencil(raw: dict) -> Pencil:
 
     character_raw = raw.get("character") if isinstance(raw.get("character"), dict) else {}
     character = Character(
-        name=str(character_raw.get("name") or raw.get("name") or "名無し")[:20],
+        name=str(character_raw.get("name") or raw.get("name") or t(locale, "pencil.default.character_name"))[:20],
         description=str(character_raw.get("description") or "")[:120],
     )
 
     return Pencil(
-        name=str(raw.get("name") or f"{character.name}ペンシル")[:30],
+        name=str(raw.get("name") or t(locale, "pencil.default.pencil_name", character=character.name))[:30],
         character=character,
         hp=MAX_HP,
         faces=[faces[n] for n in range(1, 7)],

@@ -62,6 +62,7 @@ function buildItemResponse(before, item, cpuFace, cpuBoost = 0) {
     cpu_hp,
     turn: 2,
     result: player_hp <= 0 ? "lose" : null,
+    cpu_face_type: cpuFace.type,
     log: ["あなたはアイテムを使った", cpuFace.type === "boost" ? "CPUの次の攻撃を強化" : "CPUの行動"],
     player_items: {},
     player_boost: 0,

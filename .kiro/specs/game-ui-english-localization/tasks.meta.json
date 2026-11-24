@@ -1,0 +1,444 @@
+{
+  "pbtResults": {},
+  "executionHistory": {
+    "1.1 `backend/app/i18n.py` を作成する": [
+      {
+        "executionId": "487e5d63-f0ec-452c-9240-7865727b5a80",
+        "chatSessionId": "sess_3bb0b108-3367-4814-9bf0-de117b14ec2c",
+        "timestamp": 1795511601873
+      },
+      {
+        "executionId": "487e5d63-f0ec-452c-9240-7865727b5a80",
+        "chatSessionId": "sess_3bb0b108-3367-4814-9bf0-de117b14ec2c",
+        "timestamp": 1795511619751
+      },
+      {
+        "executionId": "487e5d63-f0ec-452c-9240-7865727b5a80",
+        "chatSessionId": "sess_3bb0b108-3367-4814-9bf0-de117b14ec2c",
+        "timestamp": 1795511661967
+      }
+    ],
+    "2.1 `backend/app/engine.py` の文言生成を `i18n.t` 経由にする": [
+      {
+        "executionId": "487e5d63-f0ec-452c-9240-7865727b5a80",
+        "chatSessionId": "sess_3bb0b108-3367-4814-9bf0-de117b14ec2c",
+        "timestamp": 1795511602568
+      },
+      {
+        "executionId": "487e5d63-f0ec-452c-9240-7865727b5a80",
+        "chatSessionId": "sess_3bb0b108-3367-4814-9bf0-de117b14ec2c",
+        "timestamp": 1795511731386
+      },
+      {
+        "executionId": "487e5d63-f0ec-452c-9240-7865727b5a80",
+        "chatSessionId": "sess_3bb0b108-3367-4814-9bf0-de117b14ec2c",
+        "timestamp": 1795524258496
+      }
+    ],
+    "2.2 `backend/app/main.py` に `locale` クエリパラメータを追加する": [
+      {
+        "executionId": "487e5d63-f0ec-452c-9240-7865727b5a80",
+        "chatSessionId": "sess_3bb0b108-3367-4814-9bf0-de117b14ec2c",
+        "timestamp": 1795511603177
+      },
+      {
+        "executionId": "487e5d63-f0ec-452c-9240-7865727b5a80",
+        "chatSessionId": "sess_3bb0b108-3367-4814-9bf0-de117b14ec2c",
+        "timestamp": 1795524263492
+      },
+      {
+        "executionId": "487e5d63-f0ec-452c-9240-7865727b5a80",
+        "chatSessionId": "sess_3bb0b108-3367-4814-9bf0-de117b14ec2c",
+        "timestamp": 1795524550099
+      }
+    ],
+    "3.2 `main.py` の対戦開始と鉛筆交換でLocale別プリセットを使う": [
+      {
+        "executionId": "487e5d63-f0ec-452c-9240-7865727b5a80",
+        "chatSessionId": "sess_3bb0b108-3367-4814-9bf0-de117b14ec2c",
+        "timestamp": 1795511604399
+      },
+      {
+        "executionId": "487e5d63-f0ec-452c-9240-7865727b5a80",
+        "chatSessionId": "sess_3bb0b108-3367-4814-9bf0-de117b14ec2c",
+        "timestamp": 1795524556112
+      },
+      {
+        "executionId": "487e5d63-f0ec-452c-9240-7865727b5a80",
+        "chatSessionId": "sess_3bb0b108-3367-4814-9bf0-de117b14ec2c",
+        "timestamp": 1795524636788
+      },
+      {
+        "executionId": "487e5d63-f0ec-452c-9240-7865727b5a80",
+        "chatSessionId": "sess_3bb0b108-3367-4814-9bf0-de117b14ec2c",
+        "timestamp": 1795524643065
+      },
+      {
+        "executionId": "487e5d63-f0ec-452c-9240-7865727b5a80",
+        "chatSessionId": "sess_3bb0b108-3367-4814-9bf0-de117b14ec2c",
+        "timestamp": 1795524712456
+      }
+    ],
+    "4.1 `backend/app/ai.py` をLocale対応にする": [
+      {
+        "executionId": "487e5d63-f0ec-452c-9240-7865727b5a80",
+        "chatSessionId": "sess_3bb0b108-3367-4814-9bf0-de117b14ec2c",
+        "timestamp": 1795511605010
+      },
+      {
+        "executionId": "487e5d63-f0ec-452c-9240-7865727b5a80",
+        "chatSessionId": "sess_3bb0b108-3367-4814-9bf0-de117b14ec2c",
+        "timestamp": 1795524556533
+      },
+      {
+        "executionId": "487e5d63-f0ec-452c-9240-7865727b5a80",
+        "chatSessionId": "sess_3bb0b108-3367-4814-9bf0-de117b14ec2c",
+        "timestamp": 1795524623806
+      }
+    ],
+    "4.2 `main.py` の生成・改造エンドポイントから `locale` を `ai.py` に渡す": [
+      {
+        "executionId": "487e5d63-f0ec-452c-9240-7865727b5a80",
+        "chatSessionId": "sess_3bb0b108-3367-4814-9bf0-de117b14ec2c",
+        "timestamp": 1795511605557
+      },
+      {
+        "executionId": "487e5d63-f0ec-452c-9240-7865727b5a80",
+        "chatSessionId": "sess_3bb0b108-3367-4814-9bf0-de117b14ec2c",
+        "timestamp": 1795524717778
+      },
+      {
+        "executionId": "487e5d63-f0ec-452c-9240-7865727b5a80",
+        "chatSessionId": "sess_3bb0b108-3367-4814-9bf0-de117b14ec2c",
+        "timestamp": 1795524795729
+      }
+    ],
+    "5.1 `main.py` の `/command` の `use_item` 応答に `cpu_face_type` を追加する": [
+      {
+        "executionId": "487e5d63-f0ec-452c-9240-7865727b5a80",
+        "chatSessionId": "sess_3bb0b108-3367-4814-9bf0-de117b14ec2c",
+        "timestamp": 1795511606121
+      },
+      {
+        "executionId": "487e5d63-f0ec-452c-9240-7865727b5a80",
+        "chatSessionId": "sess_3bb0b108-3367-4814-9bf0-de117b14ec2c",
+        "timestamp": 1795524801282
+      },
+      {
+        "executionId": "487e5d63-f0ec-452c-9240-7865727b5a80",
+        "chatSessionId": "sess_3bb0b108-3367-4814-9bf0-de117b14ec2c",
+        "timestamp": 1795524848874
+      }
+    ],
+    "7.1 `frontend/i18n.js` の純粋関数を実装する": [
+      {
+        "executionId": "487e5d63-f0ec-452c-9240-7865727b5a80",
+        "chatSessionId": "sess_3bb0b108-3367-4814-9bf0-de117b14ec2c",
+        "timestamp": 1795511607371
+      },
+      {
+        "executionId": "487e5d63-f0ec-452c-9240-7865727b5a80",
+        "chatSessionId": "sess_3bb0b108-3367-4814-9bf0-de117b14ec2c",
+        "timestamp": 1795524903774
+      },
+      {
+        "executionId": "487e5d63-f0ec-452c-9240-7865727b5a80",
+        "chatSessionId": "sess_3bb0b108-3367-4814-9bf0-de117b14ec2c",
+        "timestamp": 1795524948810
+      }
+    ],
+    "7.2 Message_Catalog（ja/en）を定義する": [
+      {
+        "executionId": "487e5d63-f0ec-452c-9240-7865727b5a80",
+        "chatSessionId": "sess_3bb0b108-3367-4814-9bf0-de117b14ec2c",
+        "timestamp": 1795511607922
+      },
+      {
+        "executionId": "487e5d63-f0ec-452c-9240-7865727b5a80",
+        "chatSessionId": "sess_3bb0b108-3367-4814-9bf0-de117b14ec2c",
+        "timestamp": 1795524953298
+      },
+      {
+        "executionId": "487e5d63-f0ec-452c-9240-7865727b5a80",
+        "chatSessionId": "sess_3bb0b108-3367-4814-9bf0-de117b14ec2c",
+        "timestamp": 1795525033773
+      }
+    ],
+    "8.1 `frontend/index.html` を更新する": [
+      {
+        "executionId": "487e5d63-f0ec-452c-9240-7865727b5a80",
+        "chatSessionId": "sess_3bb0b108-3367-4814-9bf0-de117b14ec2c",
+        "timestamp": 1795511608475
+      },
+      {
+        "executionId": "487e5d63-f0ec-452c-9240-7865727b5a80",
+        "chatSessionId": "sess_3bb0b108-3367-4814-9bf0-de117b14ec2c",
+        "timestamp": 1795525039693
+      }
+    ],
+    "8.2 `frontend/app.js` にLocalizerを実装する": [
+      {
+        "executionId": "487e5d63-f0ec-452c-9240-7865727b5a80",
+        "chatSessionId": "sess_3bb0b108-3367-4814-9bf0-de117b14ec2c",
+        "timestamp": 1795511609060
+      },
+      {
+        "executionId": "487e5d63-f0ec-452c-9240-7865727b5a80",
+        "chatSessionId": "sess_3bb0b108-3367-4814-9bf0-de117b14ec2c",
+        "timestamp": 1795525646363
+      },
+      {
+        "executionId": "487e5d63-f0ec-452c-9240-7865727b5a80",
+        "chatSessionId": "sess_3bb0b108-3367-4814-9bf0-de117b14ec2c",
+        "timestamp": 1795525708272
+      }
+    ],
+    "9.1 `app.js` の埋め込み日本語文言を `I18n.t` に置き換える": [
+      {
+        "executionId": "487e5d63-f0ec-452c-9240-7865727b5a80",
+        "chatSessionId": "sess_3bb0b108-3367-4814-9bf0-de117b14ec2c",
+        "timestamp": 1795511609654
+      },
+      {
+        "executionId": "487e5d63-f0ec-452c-9240-7865727b5a80",
+        "chatSessionId": "sess_3bb0b108-3367-4814-9bf0-de117b14ec2c",
+        "timestamp": 1795525715713
+      },
+      {
+        "executionId": "487e5d63-f0ec-452c-9240-7865727b5a80",
+        "chatSessionId": "sess_3bb0b108-3367-4814-9bf0-de117b14ec2c",
+        "timestamp": 1795525978571
+      }
+    ],
+    "9.2 `app.js` の `api()` に現在のLocaleを `locale` クエリとして付ける": [
+      {
+        "executionId": "487e5d63-f0ec-452c-9240-7865727b5a80",
+        "chatSessionId": "sess_3bb0b108-3367-4814-9bf0-de117b14ec2c",
+        "timestamp": 1795511610224
+      },
+      {
+        "executionId": "487e5d63-f0ec-452c-9240-7865727b5a80",
+        "chatSessionId": "sess_3bb0b108-3367-4814-9bf0-de117b14ec2c",
+        "timestamp": 1795525983241
+      },
+      {
+        "executionId": "487e5d63-f0ec-452c-9240-7865727b5a80",
+        "chatSessionId": "sess_3bb0b108-3367-4814-9bf0-de117b14ec2c",
+        "timestamp": 1795526012719
+      }
+    ],
+    "9.3 `Localizer.refreshDynamic()` を実装する": [
+      {
+        "executionId": "487e5d63-f0ec-452c-9240-7865727b5a80",
+        "chatSessionId": "sess_3bb0b108-3367-4814-9bf0-de117b14ec2c",
+        "timestamp": 1795511610813
+      },
+      {
+        "executionId": "487e5d63-f0ec-452c-9240-7865727b5a80",
+        "chatSessionId": "sess_3bb0b108-3367-4814-9bf0-de117b14ec2c",
+        "timestamp": 1795526017461
+      },
+      {
+        "executionId": "487e5d63-f0ec-452c-9240-7865727b5a80",
+        "chatSessionId": "sess_3bb0b108-3367-4814-9bf0-de117b14ec2c",
+        "timestamp": 1795526073421
+      }
+    ],
+    "10.1 `frontend/battle-plan.js` を更新する": [
+      {
+        "executionId": "487e5d63-f0ec-452c-9240-7865727b5a80",
+        "chatSessionId": "sess_3bb0b108-3367-4814-9bf0-de117b14ec2c",
+        "timestamp": 1795511611391
+      },
+      {
+        "executionId": "487e5d63-f0ec-452c-9240-7865727b5a80",
+        "chatSessionId": "sess_3bb0b108-3367-4814-9bf0-de117b14ec2c",
+        "timestamp": 1795525040408
+      },
+      {
+        "executionId": "487e5d63-f0ec-452c-9240-7865727b5a80",
+        "chatSessionId": "sess_3bb0b108-3367-4814-9bf0-de117b14ec2c",
+        "timestamp": 1795525636567
+      }
+    ],
+    "11.1 `frontend/style.css` を更新する": [
+      {
+        "executionId": "487e5d63-f0ec-452c-9240-7865727b5a80",
+        "chatSessionId": "sess_3bb0b108-3367-4814-9bf0-de117b14ec2c",
+        "timestamp": 1795511611963
+      },
+      {
+        "executionId": "487e5d63-f0ec-452c-9240-7865727b5a80",
+        "chatSessionId": "sess_3bb0b108-3367-4814-9bf0-de117b14ec2c",
+        "timestamp": 1795525646972
+      },
+      {
+        "executionId": "487e5d63-f0ec-452c-9240-7865727b5a80",
+        "chatSessionId": "sess_3bb0b108-3367-4814-9bf0-de117b14ec2c",
+        "timestamp": 1795525709155
+      }
+    ],
+    "12. Checkpoint - フロントエンドの確認": [
+      {
+        "executionId": "487e5d63-f0ec-452c-9240-7865727b5a80",
+        "chatSessionId": "sess_3bb0b108-3367-4814-9bf0-de117b14ec2c",
+        "timestamp": 1795511612591
+      },
+      {
+        "executionId": "487e5d63-f0ec-452c-9240-7865727b5a80",
+        "chatSessionId": "sess_3bb0b108-3367-4814-9bf0-de117b14ec2c",
+        "timestamp": 1795526078731
+      },
+      {
+        "executionId": "487e5d63-f0ec-452c-9240-7865727b5a80",
+        "chatSessionId": "sess_3bb0b108-3367-4814-9bf0-de117b14ec2c",
+        "timestamp": 1795526248810
+      }
+    ],
+    "14. Final checkpoint - Ensure all tests pass": [
+      {
+        "executionId": "487e5d63-f0ec-452c-9240-7865727b5a80",
+        "chatSessionId": "sess_3bb0b108-3367-4814-9bf0-de117b14ec2c",
+        "timestamp": 1795511613289
+      },
+      {
+        "executionId": "487e5d63-f0ec-452c-9240-7865727b5a80",
+        "chatSessionId": "sess_3bb0b108-3367-4814-9bf0-de117b14ec2c",
+        "timestamp": 1795526253766
+      },
+      {
+        "executionId": "487e5d63-f0ec-452c-9240-7865727b5a80",
+        "chatSessionId": "sess_3bb0b108-3367-4814-9bf0-de117b14ec2c",
+        "timestamp": 1795526298168
+      }
+    ],
+    "1. バックエンドのi18nモジュールを追加する": [
+      {
+        "executionId": "487e5d63-f0ec-452c-9240-7865727b5a80",
+        "chatSessionId": "sess_3bb0b108-3367-4814-9bf0-de117b14ec2c",
+        "timestamp": 1795511662589
+      }
+    ],
+    "3.1 `backend/app/presets.py` に英語版データと選択関数を追加する": [
+      {
+        "executionId": "487e5d63-f0ec-452c-9240-7865727b5a80",
+        "chatSessionId": "sess_3bb0b108-3367-4814-9bf0-de117b14ec2c",
+        "timestamp": 1795511732311
+      },
+      {
+        "executionId": "487e5d63-f0ec-452c-9240-7865727b5a80",
+        "chatSessionId": "sess_3bb0b108-3367-4814-9bf0-de117b14ec2c",
+        "timestamp": 1795524259591
+      }
+    ],
+    "2. 対戦エンジンとAPIをLocale対応にする": [
+      {
+        "executionId": "487e5d63-f0ec-452c-9240-7865727b5a80",
+        "chatSessionId": "sess_3bb0b108-3367-4814-9bf0-de117b14ec2c",
+        "timestamp": 1795524550601
+      }
+    ],
+    "3. 組み込み鉛筆を多言語化する": [
+      {
+        "executionId": "487e5d63-f0ec-452c-9240-7865727b5a80",
+        "chatSessionId": "sess_3bb0b108-3367-4814-9bf0-de117b14ec2c",
+        "timestamp": 1795524712834
+      }
+    ],
+    "4. AI生成をLocale対応にする": [
+      {
+        "executionId": "487e5d63-f0ec-452c-9240-7865727b5a80",
+        "chatSessionId": "sess_3bb0b108-3367-4814-9bf0-de117b14ec2c",
+        "timestamp": 1795524796134
+      }
+    ],
+    "5. `use_item` 応答にCPU技種別を追加する": [
+      {
+        "executionId": "487e5d63-f0ec-452c-9240-7865727b5a80",
+        "chatSessionId": "sess_3bb0b108-3367-4814-9bf0-de117b14ec2c",
+        "timestamp": 1795524849251
+      }
+    ],
+    "6. Checkpoint - バックエンドの確認": [
+      {
+        "executionId": "487e5d63-f0ec-452c-9240-7865727b5a80",
+        "chatSessionId": "sess_3bb0b108-3367-4814-9bf0-de117b14ec2c",
+        "timestamp": 1795524854689
+      },
+      {
+        "executionId": "487e5d63-f0ec-452c-9240-7865727b5a80",
+        "chatSessionId": "sess_3bb0b108-3367-4814-9bf0-de117b14ec2c",
+        "timestamp": 1795524897905
+      }
+    ],
+    "7. フロントエンドの `i18n.js` を作成する": [
+      {
+        "executionId": "487e5d63-f0ec-452c-9240-7865727b5a80",
+        "chatSessionId": "sess_3bb0b108-3367-4814-9bf0-de117b14ec2c",
+        "timestamp": 1795525034242
+      }
+    ],
+    "10. `battle-plan.js` を言語非依存にする": [
+      {
+        "executionId": "487e5d63-f0ec-452c-9240-7865727b5a80",
+        "chatSessionId": "sess_3bb0b108-3367-4814-9bf0-de117b14ec2c",
+        "timestamp": 1795525636866
+      }
+    ],
+    "8. Language_SwitcherとLocalizerを実装する": [
+      {
+        "executionId": "487e5d63-f0ec-452c-9240-7865727b5a80",
+        "chatSessionId": "sess_3bb0b108-3367-4814-9bf0-de117b14ec2c",
+        "timestamp": 1795525708556
+      }
+    ],
+    "11. 英語表示のレイアウトを調整する": [
+      {
+        "executionId": "487e5d63-f0ec-452c-9240-7865727b5a80",
+        "chatSessionId": "sess_3bb0b108-3367-4814-9bf0-de117b14ec2c",
+        "timestamp": 1795525709445
+      }
+    ],
+    "9. 動的文言とAPI呼び出しをLocale対応にする": [
+      {
+        "executionId": "487e5d63-f0ec-452c-9240-7865727b5a80",
+        "chatSessionId": "sess_3bb0b108-3367-4814-9bf0-de117b14ec2c",
+        "timestamp": 1795526073719
+      }
+    ],
+    "4.6 英語出力の検証と `normalize_pencil` のLocale対応を実装する": [
+      {
+        "executionId": "ab2aae02-ec9f-4a29-aa5b-c559166d37cf",
+        "chatSessionId": "sess_4d92e944-2aa2-40f5-954e-5a38eac49982",
+        "timestamp": 1795527033282
+      },
+      {
+        "executionId": "ab2aae02-ec9f-4a29-aa5b-c559166d37cf",
+        "chatSessionId": "sess_4d92e944-2aa2-40f5-954e-5a38eac49982",
+        "timestamp": 1795527040876
+      },
+      {
+        "executionId": "ab2aae02-ec9f-4a29-aa5b-c559166d37cf",
+        "chatSessionId": "sess_4d92e944-2aa2-40f5-954e-5a38eac49982",
+        "timestamp": 1795527092669
+      }
+    ],
+    "4.7 `ai.py` に英語出力の検証、再試行、フォールバックを実装する": [
+      {
+        "executionId": "ab2aae02-ec9f-4a29-aa5b-c559166d37cf",
+        "chatSessionId": "sess_4d92e944-2aa2-40f5-954e-5a38eac49982",
+        "timestamp": 1795527033639
+      },
+      {
+        "executionId": "ab2aae02-ec9f-4a29-aa5b-c559166d37cf",
+        "chatSessionId": "sess_4d92e944-2aa2-40f5-954e-5a38eac49982",
+        "timestamp": 1795527096070
+      },
+      {
+        "executionId": "ab2aae02-ec9f-4a29-aa5b-c559166d37cf",
+        "chatSessionId": "sess_4d92e944-2aa2-40f5-954e-5a38eac49982",
+        "timestamp": 1795527137310
+      }
+    ]
+  }
+}
