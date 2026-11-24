@@ -12,8 +12,9 @@ from pydantic import BaseModel, Field
 
 from app import ai, image
 from app.engine import new_battle, resolve_turn
+from app.i18n import normalize_locale, t
 from app.pencil import MAX_HP
-from app.presets import CPU_PENCILS
+from app.presets import cpu_pencils_for
 from app.schemas import MAX_REVISE_COUNT, BattleState, Pencil
 from app.store import create_store
 
@@ -40,10 +41,10 @@ class CommandIn(BaseModel):
     pencil_id: str | None = None  # swap_pencil のとき
 
 
-def _load_pencil(pencil_id: str) -> Pencil:
+def _load_pencil(pencil_id: str, locale: str = "ja") -> Pencil:
     item = store.get(f"pencil#{pencil_id}")
     if item is None:
-        raise HTTPException(status_code=404, detail="バトエンが見つかりません")
+        raise HTTPException(status_code=404, detail=t(locale, "error.pencil_not_found"))
     return Pencil.model_validate(item["pencil"])
 
 
@@ -65,19 +66,19 @@ def _save_pencil(
     store.put(f"pencil#{pencil_id}", item)
 
 
-def _load_pencil_meta(pencil_id: str) -> tuple[Pencil, int]:
+def _load_pencil_meta(pencil_id: str, locale: str = "ja") -> tuple[Pencil, int]:
     """鉛筆と改造回数を返す。"""
     item = store.get(f"pencil#{pencil_id}")
     if item is None:
-        raise HTTPException(status_code=404, detail="バトエンが見つかりません")
+        raise HTTPException(status_code=404, detail=t(locale, "error.pencil_not_found"))
     return Pencil.model_validate(item["pencil"]), item.get("revise_count", 0)
 
 
-def _load_item(pencil_id: str) -> tuple[Pencil, int, str | None, str | None]:
+def _load_item(pencil_id: str, locale: str = "ja") -> tuple[Pencil, int, str | None, str | None]:
     """鉛筆、改造回数、テーマ、テーマの英訳を返す（旧データではテーマは None）。"""
     item = store.get(f"pencil#{pencil_id}")
     if item is None:
-        raise HTTPException(status_code=404, detail="バトエンが見つかりません")
+        raise HTTPException(status_code=404, detail=t(locale, "error.pencil_not_found"))
     return (
         Pencil.model_validate(item["pencil"]),
         item.get("revise_count", 0),
@@ -86,10 +87,10 @@ def _load_item(pencil_id: str) -> tuple[Pencil, int, str | None, str | None]:
     )
 
 
-def _load_battle(battle_id: str) -> BattleState:
+def _load_battle(battle_id: str, locale: str = "ja") -> BattleState:
     item = store.get(f"battle#{battle_id}")
     if item is None:
-        raise HTTPException(status_code=404, detail="対戦が見つかりません")
+        raise HTTPException(status_code=404, detail=t(locale, "error.battle_not_found"))
     return BattleState.model_validate(item)
 
 
@@ -98,8 +99,9 @@ def _save_battle(battle: BattleState) -> None:
 
 
 @app.post("/api/battle-pencils")
-def create_pencil(body: ThemeIn) -> dict:
-    pencil = ai.generate_pencil(body.theme)
+def create_pencil(body: ThemeIn, locale: str | None = None) -> dict:
+    locale = normalize_locale(locale)
+    pencil = ai.generate_pencil(body.theme, locale=locale)
     pencil_id = uuid.uuid4().hex
     _save_pencil(pencil_id, pencil, revise_count=0, theme=body.theme)
     return {
@@ -111,14 +113,15 @@ def create_pencil(body: ThemeIn) -> dict:
 
 
 @app.post("/api/battle-pencils/{pencil_id}/revise")
-def revise_pencil(pencil_id: str, body: RevisionIn) -> dict:
-    pencil, revise_count, theme, theme_en = _load_item(pencil_id)
+def revise_pencil(pencil_id: str, body: RevisionIn, locale: str | None = None) -> dict:
+    locale = normalize_locale(locale)
+    pencil, revise_count, theme, theme_en = _load_item(pencil_id, locale)
     if revise_count >= MAX_REVISE_COUNT:
         raise HTTPException(
             status_code=409,
-            detail=f"改造は最大{MAX_REVISE_COUNT}回までです。鉛筆が短くなりすぎました！",
+            detail=t(locale, "error.revise_limit", max=MAX_REVISE_COUNT),
         )
-    pencil = ai.revise_pencil(pencil, body.instruction, theme=theme)
+    pencil = ai.revise_pencil(pencil, body.instruction, theme=theme, locale=locale)
     revise_count += 1
     _save_pencil(
         pencil_id, pencil, revise_count=revise_count, theme=theme, theme_en=theme_en
@@ -132,9 +135,10 @@ def revise_pencil(pencil_id: str, body: RevisionIn) -> dict:
 
 
 @app.post("/api/battle-pencils/{pencil_id}/image")
-def create_pencil_image(pencil_id: str) -> dict:
+def create_pencil_image(pencil_id: str, locale: str | None = None) -> dict:
     """バトエンのキャラクター画像を生成して返す（DynamoDB の容量制限のため保存はしない）。"""
-    pencil, revise_count, theme, theme_en = _load_item(pencil_id)
+    locale = normalize_locale(locale)
+    pencil, revise_count, theme, theme_en = _load_item(pencil_id, locale)
     if theme and not theme_en:
         theme_en = ai.translate_theme(theme)
         if theme_en:
@@ -152,20 +156,22 @@ def create_pencil_image(pencil_id: str) -> dict:
 
 
 @app.post("/api/battles")
-def start_battle(body: BattleIn) -> dict:
-    player = _load_pencil(body.pencil_id)
-    battle = new_battle(player, rng.choice(CPU_PENCILS))
+def start_battle(body: BattleIn, locale: str | None = None) -> dict:
+    locale = normalize_locale(locale)
+    player = _load_pencil(body.pencil_id, locale)
+    battle = new_battle(player, rng.choice(cpu_pencils_for(locale)))
     _save_battle(battle)
     return battle.model_dump()
 
 
 @app.post("/api/battles/{battle_id}/roll")
-def roll(battle_id: str) -> dict:
-    battle = _load_battle(battle_id)
+def roll(battle_id: str, locale: str | None = None) -> dict:
+    locale = normalize_locale(locale)
+    battle = _load_battle(battle_id, locale)
     if battle.result is not None:
-        raise HTTPException(status_code=409, detail="対戦は既に終了しています")
+        raise HTTPException(status_code=409, detail=t(locale, "error.battle_finished"))
 
-    player_out, cpu_out = resolve_turn(battle, rng)
+    player_out, cpu_out = resolve_turn(battle, rng, locale)
     _save_battle(battle)
 
     # ターン上限で終了した場合のメッセージ
@@ -200,24 +206,28 @@ def roll(battle_id: str) -> dict:
 
 
 @app.post("/api/battles/{battle_id}/command")
-def execute_command(battle_id: str, body: CommandIn) -> dict:
+def execute_command(
+    battle_id: str, body: CommandIn, locale: str | None = None
+) -> dict:
     """降参・アイテム使用・鉛筆交換コマンドを処理する。"""
-    battle = _load_battle(battle_id)
+    locale = normalize_locale(locale)
+    battle = _load_battle(battle_id, locale)
     if battle.result is not None:
-        raise HTTPException(status_code=409, detail="対戦は既に終了しています")
+        raise HTTPException(status_code=409, detail=t(locale, "error.battle_finished"))
 
     message = ""
+    cpu_face_type: str | None = None
 
     if body.command == "surrender":
         # 降参：プレイヤーの敗北
         battle.result = "lose"
-        battle.log.append("あなたは降参しました。")
-        message = "降参しました。"
+        battle.log.append(t(locale, "log.surrender"))
+        message = t(locale, "message.surrender")
 
     elif body.command == "use_item":
         item = body.item_name
         if item not in battle.player_items or battle.player_items[item] <= 0:
-            raise HTTPException(status_code=400, detail="そのアイテムは持っていません")
+            raise HTTPException(status_code=400, detail=t(locale, "error.item_not_owned"))
 
         battle.player_items[item] -= 1
 
@@ -226,47 +236,52 @@ def execute_command(battle_id: str, body: CommandIn) -> dict:
             before_hp = battle.player_hp
             battle.player_hp = min(MAX_HP, battle.player_hp + 30)
             healed = battle.player_hp - before_hp
-            battle.log.append(f"あなたは回復薬を使った！ HP {healed}回復")
-            message = f"回復薬を使いました。HP が {healed} 回復しました！"
+            battle.log.append(t(locale, "log.heal_potion", healed=healed))
+            message = t(locale, "message.heal_potion", healed=healed)
 
         elif item == "power_stone":
             # パワーストーン：次の攻撃を 20 強化する
             battle.player_boost = min(battle.player_boost + 20, 30)
-            battle.log.append("あなたはパワーストーンを使った！ 次の攻撃が大幅強化")
-            message = f"パワーストーンを使いました。次の攻撃が +20 強化されます！"
+            battle.log.append(t(locale, "log.power_stone"))
+            message = t(locale, "message.power_stone")
 
         # アイテム使用ターン：CPUも行動する
         from app.engine import apply_face
         cpu_face = rng.choice(battle.cpu.faces)
+        cpu_face_type = cpu_face.type
         cpu_out = apply_face(cpu_face, battle.cpu_boost)
         battle.player_hp = max(0, min(MAX_HP, battle.player_hp - cpu_out.damage))
         battle.cpu_hp = max(0, min(MAX_HP, battle.cpu_hp + cpu_out.heal))
         battle.cpu_boost = cpu_out.boost_after
-        battle.log.append(_cpu_describe(cpu_out))
+        battle.log.append(_cpu_describe(cpu_out, locale))
 
         from app.engine import _judge
         battle.result = _judge(battle.player_hp, battle.cpu_hp, battle.turn)
         battle.turn += 1
 
     elif body.command == "swap_pencil":
-        # 鉛筆交換：CPU_PENCILS から別の鉛筆に交換する（同一は除く）
-        from app.presets import CPU_PENCILS as PRESETS
-        alternatives = [p for p in PRESETS if p.name != battle.player.name]
+        # 鉛筆交換：Locale 対応のプリセットから別の鉛筆に交換する（同一は除く）
+        alternatives = [p for p in cpu_pencils_for(locale) if p.name != battle.player.name]
         if not alternatives:
-            raise HTTPException(status_code=400, detail="交換できる鉛筆がありません")
+            raise HTTPException(status_code=400, detail=t(locale, "error.no_swap_candidate"))
         # 1回だけ（消耗品扱い）：アイテム扱いでカウント
         swap_key = "pencil_swap"
         if battle.player_items.get(swap_key, 0) <= 0:
-            raise HTTPException(status_code=400, detail="鉛筆交換はすでに使いました")
+            raise HTTPException(status_code=400, detail=t(locale, "error.swap_used"))
         new_pencil = rng.choice(alternatives)
         battle.player = new_pencil
         battle.player_items[swap_key] = battle.player_items.get(swap_key, 1) - 1
-        battle.log.append(f"あなたは鉛筆を「{new_pencil.name}」に交換した！")
-        message = f"鉛筆を「{new_pencil.name}」（{new_pencil.character.name}）に交換しました！"
+        battle.log.append(t(locale, "log.swap_pencil", name=new_pencil.name))
+        message = t(
+            locale,
+            "message.swap_pencil",
+            name=new_pencil.name,
+            character=new_pencil.character.name,
+        )
 
     _save_battle(battle)
 
-    return {
+    response = {
         "message": message,
         "player_hp": battle.player_hp,
         "cpu_hp": battle.cpu_hp,
@@ -278,22 +293,31 @@ def execute_command(battle_id: str, body: CommandIn) -> dict:
         "player_boost": battle.player_boost,
         "cpu_boost": battle.cpu_boost,
     }
+    if cpu_face_type is not None:
+        response["cpu_face_type"] = cpu_face_type
+    return response
 
 
 @app.get("/api/battles/{battle_id}")
-def get_battle(battle_id: str) -> dict:
-    return _load_battle(battle_id).model_dump()
+def get_battle(battle_id: str, locale: str | None = None) -> dict:
+    return _load_battle(battle_id, normalize_locale(locale)).model_dump()
 
 
-def _cpu_describe(out) -> str:
-    detail = {
-        "attack": f"{out.damage}ダメージ",
-        "heal": f"HP{out.heal}回復",
-        "boost": "次の攻撃を強化",
-        "miss": "何も起こらない",
-    }[out.face.type]
-    return f"CPUの{out.face.face}面「{out.face.name}」：{detail}"
-
+def _cpu_describe(out, locale: str = "ja") -> str:
+    detail = t(
+        locale,
+        f"log.action.detail.{out.face.type}",
+        damage=out.damage,
+        heal=out.heal,
+    )
+    return t(
+        locale,
+        "log.action",
+        side=t(locale, "log.side.cpu"),
+        face=out.face.face,
+        name=out.face.name,
+        detail=detail,
+    )
 
 # Python 3.14 では現在のイベントループが無いと Mangum（0.19）が失敗するため、先に用意する。
 asyncio.set_event_loop(asyncio.new_event_loop())

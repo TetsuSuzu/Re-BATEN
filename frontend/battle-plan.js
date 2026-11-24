@@ -9,7 +9,41 @@
   const GAP_MS = 50;
   const ENDING_DELAY_MS = 700;
 
-  const BOOST_LABEL = "強化！";
+  // I18n の解決。Node では require、ブラウザでは window.I18n。
+  let I18n = root.I18n;
+  if (!I18n && typeof require === "function") {
+    try {
+      I18n = require("./i18n.js");
+    } catch (e) {
+      I18n = null;
+    }
+  }
+  let currentLocale = "ja";
+  /** 現在の表示言語を設定する（app.js から呼ぶ）。省略時は ja。 */
+  function setLocale(locale) {
+    currentLocale = locale === "en" ? "en" : "ja";
+  }
+  const FALLBACK_JA = {
+    "battle.boostFloat": "強化！",
+    "popup.actor.player": "あなた",
+    "popup.actor.cpu": "CPU",
+    "popup.face": "面{n}",
+    "popup.unknown": "不明",
+    "popup.effect.attack": "{n}ダメージ",
+    "popup.effect.heal": "HP{n}回復",
+    "popup.effect.boost": "次の攻撃を強化",
+    "popup.effect.miss": "何も起こらない",
+  };
+  /** locale 省略時は setLocale で設定された現在 Locale（既定 ja）を使う。 */
+  function tr(locale, key, params) {
+    const I = I18n || root.I18n;
+    const loc = locale || currentLocale || "ja";
+    if (I && typeof I.t === "function") return I.t(loc, key, params);
+    return String(FALLBACK_JA[key] || key).replace(/\{(\w+)\}/g, (w, n) =>
+      params && n in params ? params[n] : w,
+    );
+  }
+  const boostLabel = (locale) => tr(locale, "battle.boostFloat");
 
   const clampHp = (n) => Math.max(0, Math.min(MAX_HP, n));
 
@@ -66,7 +100,7 @@
     return "none";
   }
 
-  function planRoll(before, res) {
+  function planRoll(before, res, locale) {
     const p = res && res.player;
     const c = res && res.cpu;
     if (!p || !c) throw new TypeError("応答に player / cpu がありません");
@@ -105,9 +139,9 @@
         fx,
         hp: steps,
         logLines: logLine === undefined ? [] : [logLine],
-        skillPopup: skillPopupOf(actor, r),
+        skillPopup: skillPopupOf(actor, r, locale),
       };
-      if (type === "boost") phase.label = BOOST_LABEL;
+      if (type === "boost") phase.label = boostLabel(locale);
       return phase;
     }
 
@@ -139,24 +173,27 @@
   }
 
   /** 効果内容の文言。 */
-  function effectText(r) {
+  function effectText(r, locale) {
     const type = r && r.type;
-    if (type === "attack") return `${toCount(r.damage)}ダメージ`;
-    if (type === "heal") return `HP${toCount(r.heal)}回復`;
-    if (type === "boost") return "次の攻撃を強化";
-    return "何も起こらない";
+    if (type === "attack") return tr(locale, "popup.effect.attack", { n: toCount(r.damage) });
+    if (type === "heal") return tr(locale, "popup.effect.heal", { n: toCount(r.heal) });
+    if (type === "boost") return tr(locale, "popup.effect.boost");
+    return tr(locale, "popup.effect.miss");
   }
 
   /** ポップアップの表示モデル。欠損は「不明」で補う。 */
-  function skillPopupOf(actor, r) {
+  function skillPopupOf(actor, r, locale) {
     const face = r && r.face;
     const name = r && r.name;
     return {
       actor,
-      actorLabel: ACTOR_LABEL[actor],
-      face: Number.isInteger(face) && face >= 1 ? `面${face}` : UNKNOWN_TEXT,
-      name: typeof name === "string" && name !== "" ? name : UNKNOWN_TEXT,
-      effect: effectText(r),
+      actorLabel: tr(locale, `popup.actor.${actor}`),
+      face:
+        Number.isInteger(face) && face >= 1
+          ? tr(locale, "popup.face", { n: face })
+          : tr(locale, "popup.unknown"),
+      name: typeof name === "string" && name !== "" ? name : tr(locale, "popup.unknown"),
+      effect: effectText(r, locale),
     };
   }
 
@@ -214,11 +251,10 @@
     // CPU 手番は前HPと最終 HP から逆算する
     const dmgEff = Math.max(0, P1 - F.player);
     const healEff = Math.max(0, F.cpu - B.cpu);
-    const lastLog = log.length ? String(log[log.length - 1]) : "";
     let cpuType;
     if (dmgEff > 0) cpuType = "attack";
     else if (healEff > 0) cpuType = "heal";
-    else cpuType = lastLog.includes("強化") ? "boost" : "miss";
+    else cpuType = res.cpu_face_type === "boost" ? "boost" : "miss";
 
     const cpuHp = [];
     if (cpuType === "attack") {
@@ -238,7 +274,7 @@
       logLines: log.length > 1 ? [log[log.length - 1]] : [],
       skillPopup: null,
     };
-    if (cpuType === "boost") cpuPhase.label = BOOST_LABEL;
+    if (cpuType === "boost") cpuPhase.label = boostLabel(opts && opts.locale);
 
     return { ...base, phases: [playerPhase, cpuPhase] };
   }
@@ -250,7 +286,7 @@
    * @param {{item?: string}} [opts]
    */
   function planTurn(before, res, kind, opts) {
-    if (kind === "roll") return planRoll(before, res);
+    if (kind === "roll") return planRoll(before, res, opts && opts.locale);
     if (kind === "use_item" || kind === "swap_pencil" || kind === "surrender") {
       return planCommand(before, res, kind, opts);
     }
@@ -266,6 +302,7 @@
     effectText,
     skillPopupOf,
     popupPlacementOf,
+    setLocale,
     SKILL_POPUP_MS,
     POPUP_TIMEOUT_MS,
     UNKNOWN_TEXT,

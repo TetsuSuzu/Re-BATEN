@@ -1092,3 +1092,161 @@ h2 {
     transform: none;
   }
 }
+
+/* ---- 言語切り替え（Language_Switcher）：.app の外、全画面で操作可能 ---- */
+.lang-switcher {
+  display: flex;
+  justify-content: flex-end;
+  gap: 6px;
+  box-sizing: border-box;
+  max-width: 720px;
+  margin: 0 auto;
+  padding: 12px 16px 0;
+}
+
+.lang-btn {
+  appearance: none;
+  min-width: 0;
+  padding: 6px 14px;
+  border: 1px solid var(--line);
+  border-radius: 999px;
+  background: transparent;
+  color: var(--muted);
+  font: inherit;
+  font-size: 0.85rem;
+  line-height: 1.2;
+  cursor: pointer;
+  transition: box-shadow 0.2s ease, color 0.2s ease;
+}
+
+.lang-btn:hover {
+  color: var(--text);
+  box-shadow: 0 0 12px rgba(168, 85, 247, 0.45);
+}
+
+.lang-btn:focus-visible {
+  outline: 2px solid var(--neon-2);
+  outline-offset: 2px;
+}
+
+.lang-btn[aria-pressed="true"],
+.lang-btn.active {
+  background: linear-gradient(135deg, var(--neon), #6366f1);
+  border-color: transparent;
+  color: #fff;
+  font-weight: 700;
+}
+
+/* ---- 英語表示：幅 360px 以上でもはみ出さない（日本語の見た目は変えない） ---- */
+html[lang="en"] .btn,
+html[lang="en"] .cmd-item span {
+  white-space: normal;
+  overflow-wrap: anywhere;
+  line-height: 1.25;
+}
+
+html[lang="en"] .btn {
+  min-width: 0;
+  max-width: 100%;
+  box-sizing: border-box;
+  padding-left: 16px;
+  padding-right: 16px;
+}
+
+html[lang="en"] .btn.big {
+  padding-left: 20px;
+  padding-right: 20px;
+}
+
+html[lang="en"] .sub-commands > .btn {
+  min-width: 0;
+  padding: 10px 8px;
+  font-size: 0.92rem;
+}
+
+html[lang="en"] .command-area,
+html[lang="en"] .sub-commands {
+  min-width: 0;
+  max-width: 100%;
+}
+
+html[lang="en"] .fighter-name,
+html[lang="en"] .hp-gauge-label,
+html[lang="en"] .boost-indicator,
+html[lang="en"] .turn-label,
+html[lang="en"] .turn-max,
+html[lang="en"] .vs-label {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+html[lang="en"] .hp-gauge-wrap {
+  min-width: 0;
+}
+
+html[lang="en"] .hp-gauge-track {
+  min-width: 0;
+}
+
+html[lang="en"] .turn-banner {
+  font-size: clamp(1rem, 4.5vw, 1.3rem);
+  overflow-wrap: anywhere;
+}
+
+html[lang="en"] .hint,
+html[lang="en"] .lead,
+html[lang="en"] .art-auto,
+html[lang="en"] .face-text,
+html[lang="en"] .face-diff {
+  overflow-wrap: anywhere;
+}
+
+html[lang="en"] .pencil-length-label,
+html[lang="en"] .pencil-length-count {
+  font-size: 0.8rem;
+}
+
+/* Skill_Popup：配置（left / top / max-width）は JS が決める。文字だけ小さめにして収める */
+html[lang="en"] .skill-popup {
+  padding-left: 14px;
+  padding-right: 14px;
+  gap: 8px;
+}
+
+html[lang="en"] .skill-popup-actor {
+  font-size: 0.8rem;
+}
+
+html[lang="en"] .skill-popup-face {
+  font-size: 1.2rem;
+}
+
+html[lang="en"] .skill-popup-name {
+  font-size: 1.05rem;
+  max-width: 9em;
+}
+
+html[lang="en"] .skill-popup-effect {
+  font-size: 0.9rem;
+}
+
+@media (max-width: 420px) {
+  html[lang="en"] .skill-popup {
+    padding-left: 10px;
+    padding-right: 10px;
+    gap: 6px;
+  }
+
+  html[lang="en"] .skill-popup-name {
+    font-size: 0.95rem;
+    max-width: 7em;
+  }
+
+  html[lang="en"] .skill-popup-effect {
+    font-size: 0.8rem;
+  }
+
+  html[lang="en"] .fx-miss {
+    font-size: 1.6rem;
+  }
+}

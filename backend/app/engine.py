@@ -4,6 +4,7 @@ import random
 import uuid
 from dataclasses import dataclass
 
+from app.i18n import DEFAULT_LOCALE, t
 from app.pencil import BOOST_STACK_CAP, MAX_HP
 from app.schemas import MAX_TURNS, BattleState, Face, Pencil
 
@@ -37,10 +38,12 @@ def new_battle(player: Pencil, cpu: Pencil) -> BattleState:
     )
 
 
-def resolve_turn(battle: BattleState, rng: random.Random) -> tuple[Outcome, Outcome]:
+def resolve_turn(
+    battle: BattleState, rng: random.Random, locale: str = DEFAULT_LOCALE
+) -> tuple[Outcome, Outcome]:
     """両者が1回ずつ転がし、同時に結果を適用する。battle を書き換えて両方の結果を返す。"""
     if battle.result is not None:
-        raise ValueError("対戦は既に終了しています")
+        raise ValueError(t(locale, "error.battle_finished"))
 
     player_face = rng.choice(battle.player.faces)
     cpu_face = rng.choice(battle.cpu.faces)
@@ -53,8 +56,8 @@ def resolve_turn(battle: BattleState, rng: random.Random) -> tuple[Outcome, Outc
     battle.player_boost = player_out.boost_after
     battle.cpu_boost = cpu_out.boost_after
 
-    battle.log.append(_describe("あなた", player_out))
-    battle.log.append(_describe("CPU", cpu_out))
+    battle.log.append(_describe(t(locale, "log.side.player"), player_out, locale))
+    battle.log.append(_describe(t(locale, "log.side.cpu"), cpu_out, locale))
     battle.result = _judge(battle.player_hp, battle.cpu_hp, battle.turn)
     battle.turn += 1
     return player_out, cpu_out
@@ -77,11 +80,11 @@ def _judge(player_hp: int, cpu_hp: int, turn: int) -> str | None:
     return None
 
 
-def _describe(side: str, out: Outcome) -> str:
-    detail = {
-        "attack": f"{out.damage}ダメージ",
-        "heal": f"HP{out.heal}回復",
-        "boost": "次の攻撃を強化",
-        "miss": "何も起こらない",
-    }[out.face.type]
-    return f"{side}の{out.face.face}面「{out.face.name}」：{detail}"
+def _describe(side: str, out: Outcome, locale: str = DEFAULT_LOCALE) -> str:
+    detail = t(
+        locale,
+        f"log.action.detail.{out.face.type}",
+        damage=out.damage,
+        heal=out.heal,
+    )
+    return t(locale, "log.action", side=side, face=out.face.face, name=out.face.name, detail=detail)

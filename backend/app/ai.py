@@ -5,8 +5,9 @@ import logging
 import os
 from collections.abc import Callable
 
-from app.pencil import normalize_pencil
-from app.presets import DEFAULT_PENCIL
+from app.i18n import normalize_locale
+from app.pencil import normalize_pencil, validate_english_output
+from app.presets import default_pencil_for
 from app.schemas import Pencil
 
 logger = logging.getLogger(__name__)
@@ -45,14 +46,59 @@ REVISE_PROMPT = """次のバトエンのJSONを、ユーザーの指示に従っ
 - ユーザーの指示でキャラクターの見た目や設定を変える場合を除き、character はテーマに沿ったまま保つ。
 """
 
+SYSTEM_PROMPT_EN = """You are an assistant that creates characters for the early-Heisei-era Japanese "Battle Pencil" (Batoen) game.
+From the theme, create a character and the moves on the 6 faces of a hexagonal pencil, and output only the following JSON. Do not write any explanation.
+
+{
+  "name": "Batoen name",
+  "character": { "name": "Character name", "description": "Short description" },
+  "hp": 100,
+  "faces": [
+    { "face": 1, "name": "Move name", "type": "attack", "power": 15, "text": "Effect description" }
+  ]
+}
+
+Rules:
+- faces must include all six faces numbered 1 to 6.
+- type must be one of attack / heal / miss / boost (keep these English keywords as they are).
+- power is an integer. attack is 0-30, heal is 0-20, boost is 0-15, miss is 0.
+- Spread attack, heal, miss and boost in a balanced way so the game is fun to play.
+- Include elements of the theme (kind, traits, occupation, attribute, etc.) in the character's name and description, and stay faithful to the theme.
+- Write every text value in English only: the pencil "name", the character "name" and "description", every move "name", and every effect "text". Do not use Japanese characters (hiragana, katakana, kanji) in any of them, even if the theme is written in Japanese; translate the theme's ideas into English instead.
+"""
+
+REVISE_PROMPT_EN = """Revise the following Batoen JSON according to the user's instruction.
+Output the whole result after the change, in the same JSON format only. Do not write any explanation.
+The rules are the same as for generation (faces must include all of 1 to 6; keep type and power within their ranges).
+
+Revision rules:
+- For each face you changed to match the instruction, also give it a new move name (name) and effect description (text) that fit the new content. Do not reuse the old move name.
+- Leave faces you did not change exactly as they are.
+- When the instruction changes the character's look or setting, also update the character's name and description.
+- Unless the user's instruction changes the character's look or setting, keep the character faithful to the theme.
+- Write every text value in English only: the pencil "name", the character "name" and "description", every move "name", and every effect "text". Do not use Japanese characters (hiragana, katakana, kanji) in any of them, even for faces you leave unchanged or when the instruction is in Japanese. Keep the type keywords (attack / heal / miss / boost) as they are.
+"""
+
+SYSTEM_PROMPT_BY_LOCALE = {"ja": SYSTEM_PROMPT, "en": SYSTEM_PROMPT_EN}
+REVISE_PROMPT_BY_LOCALE = {"ja": REVISE_PROMPT, "en": REVISE_PROMPT_EN}
+
 InvokeFn = Callable[[str, str], str]
 
 
-def generate_pencil(theme: str, invoke: InvokeFn | None = None) -> Pencil:
-    """テーマからバトエンを生成する。失敗時は組み込みの初期バトエンを返す。"""
+def generate_pencil(
+    theme: str, invoke: InvokeFn | None = None, locale: str = "ja"
+) -> Pencil:
+    """テーマからバトエンを生成する。失敗時は Locale に応じた組み込みの初期バトエンを返す。"""
     invoke = invoke or bedrock_invoke
-    prompt = f"テーマ：{theme}"
-    return _ask_with_retry(SYSTEM_PROMPT, prompt, invoke, fallback=DEFAULT_PENCIL)
+    loc = normalize_locale(locale)
+    prompt = f"テーマ：{theme}" if loc == "ja" else f"Theme: {theme}"
+    return _ask_with_retry(
+        SYSTEM_PROMPT_BY_LOCALE[loc],
+        prompt,
+        invoke,
+        fallback=default_pencil_for(loc),
+        locale=loc,
+    )
 
 
 def revise_pencil(
@@ -60,14 +106,23 @@ def revise_pencil(
     instruction: str,
     invoke: InvokeFn | None = None,
     theme: str | None = None,
+    locale: str = "ja",
 ) -> Pencil:
     """自然言語の指示でバトエンを改造する。失敗時は元のバトエンを返す。"""
     invoke = invoke or bedrock_invoke
+    loc = normalize_locale(locale)
     current = json.dumps(pencil.model_dump(), ensure_ascii=False)
-    prompt = f"現在のバトエン：\n{current}\n\n指示：{instruction}"
-    if theme:
-        prompt = f"テーマ：{theme}\n{prompt}"
-    return _ask_with_retry(REVISE_PROMPT, prompt, invoke, fallback=pencil)
+    if loc == "ja":
+        prompt = f"現在のバトエン：\n{current}\n\n指示：{instruction}"
+        if theme:
+            prompt = f"テーマ：{theme}\n{prompt}"
+    else:
+        prompt = f"Current Batoen:\n{current}\n\nInstruction: {instruction}"
+        if theme:
+            prompt = f"Theme: {theme}\n{prompt}"
+    return _ask_with_retry(
+        REVISE_PROMPT_BY_LOCALE[loc], prompt, invoke, fallback=pencil, locale=loc
+    )
 
 
 TRANSLATE_THEME_PROMPT = (
@@ -89,14 +144,31 @@ def translate_theme(theme: str, invoke: InvokeFn | None = None) -> str | None:
     return result or None
 
 
-def _ask_with_retry(system: str, prompt: str, invoke: InvokeFn, fallback: Pencil) -> Pencil:
-    # JSONとして解析できない場合は1回だけ再生成し、それでも失敗したら fallback を返す。
+def _ask_with_retry(
+    system: str,
+    prompt: str,
+    invoke: InvokeFn,
+    fallback: Pencil,
+    locale: str = "ja",
+) -> Pencil:
+    # 1回の試行: invoke → JSON抽出 → 正規化 →（enのみ）英語検証。
+    # どれかが失敗したら1回だけ再試行し、それでも失敗したら fallback を返す。
     for attempt in range(2):
         try:
             text = invoke(system, prompt)
-            return normalize_pencil(_extract_json(text))
+            pencil = normalize_pencil(_extract_json(text), locale)
         except Exception as error:  # 外部呼び出しの失敗はすべてフォールバックへ
-            logger.warning("バトエン生成に失敗（%d回目）: %s", attempt + 1, error)
+            # 応答本文や入力を含み得るため、例外の種類のみ記録する
+            logger.warning("バトエン生成に失敗（%d回目）: %s", attempt + 1, type(error).__name__)
+            continue
+        if locale == "en":
+            try:
+                validate_english_output(pencil)
+            except ValueError as error:
+                # 例外メッセージはフィールド名のみを含む
+                logger.warning("英語出力の検証に失敗（%d回目）: %s", attempt + 1, error)
+                continue
+        return pencil
     return fallback
 
 

@@ -17,7 +17,105 @@ document.querySelectorAll("[data-go]").forEach((btn) =>
   btn.addEventListener("click", () => show(btn.dataset.go))
 );
 
+// ---- 表示言語（Localizer） ----
+const LOCALE_STORAGE_KEY = "re-baten:locale";
+
+const Localizer = {
+  current: "ja",
+
+  // 起動時に保存値とブラウザ言語から Locale を決めて適用する
+  init() {
+    let storedLocale = null;
+    try {
+      storedLocale = window.localStorage.getItem(LOCALE_STORAGE_KEY);
+    } catch (error) {
+      storedLocale = null; // 読めなくてもメモリ上で動作を続ける
+    }
+    const navigatorLanguages =
+      (typeof navigator !== "undefined" && (navigator.languages?.length ? navigator.languages : [navigator.language])) || [];
+    this.current = window.I18n.resolveInitialLocale({ storedLocale, navigatorLanguages });
+    document.querySelectorAll("#lang-switcher .lang-btn[data-lang]").forEach((btn) =>
+      btn.addEventListener("click", () => this.setLocale(btn.dataset.lang))
+    );
+    this.apply();
+  },
+
+  setLocale(locale) {
+    const next = window.I18n.normalizeLocale(locale);
+    if (!next) return;
+    this.current = next;
+    try {
+      window.localStorage.setItem(LOCALE_STORAGE_KEY, next);
+    } catch (error) {
+      // 保存できなくても、メモリ上の Locale で動作を続ける（エラーは表示しない）
+    }
+    this.apply();
+  },
+
+  // 静的UI・html lang・title・切り替えボタンを現在の Locale に合わせる。生成済みの状態は触らない
+  apply() {
+    const locale = this.current;
+    const t = (key) => window.I18n.t(locale, key);
+    document.documentElement.lang = locale;
+    document.title = t("doc.title");
+    document.querySelectorAll("[data-i18n]").forEach((el) => {
+      el.textContent = t(el.dataset.i18n);
+    });
+    document.querySelectorAll("[data-i18n-attr]").forEach((el) => {
+      for (const pair of el.dataset.i18nAttr.split(",")) {
+        const index = pair.indexOf(":");
+        if (index < 0) continue;
+        const attr = pair.slice(0, index).trim();
+        const key = pair.slice(index + 1).trim();
+        if (attr && key) el.setAttribute(attr, t(key));
+      }
+    });
+    document.querySelectorAll("#lang-switcher .lang-btn[data-lang]").forEach((btn) => {
+      const on = btn.dataset.lang === locale;
+      btn.setAttribute("aria-pressed", String(on));
+      btn.classList.toggle("active", on);
+    });
+    window.BattlePlan?.setLocale?.(locale);
+    this.refreshDynamic();
+  },
+
+  // 表示中の動的文言を現在の Locale で描き直す。状態は読むだけで書き換えず、API も呼ばない。
+  // 進行中の Skill_Popup・フロート（Effect_Layer）や HP・演出の進行には触れない。
+  // 起動時（鉛筆・対戦が無い状態）に呼んでも何もしない
+  refreshDynamic() {
+    if (pencil) {
+      // 技種別バッジ・「改」タグ・差分文（面の DOM は作り直さず、文言だけ差し替える）
+      for (const f of pencil.faces) {
+        const li = document.querySelector(`#faces .face[data-face="${f.face}"]`);
+        if (!li) continue;
+        const badge = li.querySelector(".badge");
+        if (badge) badge.textContent = faceLabel(f);
+        const tag = li.querySelector(".changed-tag");
+        if (tag) tag.textContent = tr("revise.diff.changedTag");
+        const diffEl = li.querySelector(".face-diff");
+        const before = lastRevisePrev?.faces.find((x) => x.face === f.face);
+        const diff = before ? faceDiff(before, f) : null;
+        if (diffEl && diff) diffEl.textContent = diff;
+      }
+      // 残りの改造回数（表示文言のみ。ボタンの状態や長さの表示は変えない）
+      const left = Math.max(0, maxRevise - reviseCount);
+      document.getElementById("pencil-length-count").textContent = tr("confirm.pencilLength.remaining", { count: left });
+    }
+    if (battle) {
+      // ターンバナー（今の手番側は class から読み、文言だけ差し替える）
+      const bannerEl = document.getElementById("turn-banner");
+      const who = bannerEl.classList.contains("cpu") ? "cpu" : bannerEl.classList.contains("player") ? "player" : null;
+      if (who) document.getElementById("turn-banner-text").textContent = bannerText(who);
+      // 結果文言と詳細（決着後のみ）
+      if (battle.result) renderResultText(battle.result);
+    }
+  },
+};
+window.Localizer = Localizer;
+
 // ---- 共通のUI部品 ----
+// 現在の Locale で文言を取得する（描画の時点で呼ぶ）
+const tr = (key, params) => window.I18n.t(Localizer.current, key, params);
 const loading = document.getElementById("loading");
 const toastEl = document.getElementById("toast");
 let toastTimer = null;
@@ -30,13 +128,23 @@ function toast(message) {
 }
 
 async function api(path, options = {}) {
-  const res = await fetch(path, {
-    headers: { "Content-Type": "application/json" },
-    ...options,
-  });
+  // リクエスト時点の Locale を locale クエリとして付ける（既存クエリ・フラグメントを保つ）
+  const url = new URL(path, window.location.origin);
+  url.searchParams.set("locale", Localizer.current);
+  const target = url.pathname + url.search + url.hash;
+  let res;
+  try {
+    res = await fetch(target, {
+      headers: { "Content-Type": "application/json" },
+      ...options,
+    });
+  } catch {
+    // 通信自体に失敗（ステータスなし）
+    throw new Error(tr("error.network", { status: 0 }));
+  }
   if (!res.ok) {
     const body = await res.json().catch(() => ({}));
-    throw new Error(body.detail || `通信に失敗しました（${res.status}）`);
+    throw new Error(body.detail || tr("error.network", { status: res.status }));
   }
   return res.json();
 }
@@ -54,7 +162,7 @@ async function withLoading(task) {
 }
 
 // ---- 3D 六角形鉛筆 ----
-const TYPE_LABEL = { attack: "攻撃", heal: "回復", miss: "ミス", boost: "強化" };
+const typeLabel = (type) => tr(`face.type.${type}`);
 const UP = new THREE.Vector3(0, 1, 0);
 const LENGTH = 3.2;
 const RADIUS = 0.36;
@@ -241,7 +349,7 @@ let artToken = 0; // 古い生成結果が後から届いたときに捨てる�
 // ---- S-02：生成 ----
 document.getElementById("generate-btn").addEventListener("click", async () => {
   const theme = document.getElementById("theme-input").value.trim();
-  if (!theme) return toast("テーマを入力してください");
+  if (!theme) return toast(tr("toast.themeRequired"));
   const data = await withLoading(() =>
     api("/api/battle-pencils", { method: "POST", body: JSON.stringify({ theme }) })
   );
@@ -258,8 +366,10 @@ document.getElementById("generate-btn").addEventListener("click", async () => {
 });
 
 // ---- S-03：確認・改造 ----
+let lastRevisePrev = null; // 直近の改造前の鉛筆（差分文を言語切り替え時に描き直すため）
 function setPencil(p, { prev = null } = {}) {
   pencil = p;
+  lastRevisePrev = prev;
   document.getElementById("pencil-name").textContent = p.name;
   document.getElementById("char-name").textContent = p.character.name;
   document.getElementById("char-desc").textContent = p.character.description;
@@ -272,7 +382,7 @@ function setPencil(p, { prev = null } = {}) {
 function renderLength() {
   const left = Math.max(0, maxRevise - reviseCount);
   document.getElementById("pencil-length-fill").style.width = `${(left / maxRevise) * 100}%`;
-  document.getElementById("pencil-length-count").textContent = `残り${left}回`;
+  document.getElementById("pencil-length-count").textContent = tr("confirm.pencilLength.remaining", { count: left });
   const seg = document.getElementById("pencil-length-segments");
   seg.replaceChildren();
   for (let i = 0; i < maxRevise; i++) seg.appendChild(document.createElement("i"));
@@ -305,7 +415,7 @@ async function requestArt() {
   const id = pencilId;
   const btn = document.getElementById("image-btn");
   btn.disabled = true;
-  setArtStatus("イラストを生成中…（数秒かかります）");
+  setArtStatus(tr("confirm.art.generating"));
   try {
     const data = await api(`/api/battle-pencils/${id}/image`, { method: "POST" });
     if (token !== artToken) return; // 新しい要求が出ているので捨てる
@@ -313,7 +423,7 @@ async function requestArt() {
     setArtStatus("");
   } catch (error) {
     if (token !== artToken) return;
-    setArtStatus("イラストを生成できませんでした。「イラストを再生成」で再試行できます");
+    setArtStatus(tr("confirm.art.failed"));
   } finally {
     if (token === artToken) btn.disabled = false;
   }
@@ -321,22 +431,25 @@ async function requestArt() {
 
 document.getElementById("image-btn").addEventListener("click", requestArt);
 
-const faceLabel = (f) => `${TYPE_LABEL[f.type]}${f.type === "miss" ? "" : `（${f.power}）`}`;
+const faceLabel = (f) =>
+  f.type === "miss"
+    ? tr("face.label.noPower", { type: typeLabel(f.type) })
+    : tr("face.label.withPower", { type: typeLabel(f.type), power: f.power });
 
 // 改造前後の違いを文章にする。変わっていなければ null
 function faceDiff(before, after) {
   const parts = [];
-  if (before.name !== after.name) parts.push(`${before.name} → ${after.name}`);
+  if (before.name !== after.name) parts.push(tr("revise.diff.nameChange", { before: before.name, after: after.name }));
   if (before.type !== after.type || before.power !== after.power) {
-    let line = `${faceLabel(before)} → ${faceLabel(after)}`;
+    let line = tr("revise.diff.typeChange", { before: faceLabel(before), after: faceLabel(after) });
     if (before.type === after.type && before.type !== "miss") {
       const d = after.power - before.power;
-      line += d > 0 ? `　▲${d}` : `　▼${-d}`;
+      line += tr("revise.diff.deltaSeparator") + (d > 0 ? tr("revise.diff.up", { delta: d }) : tr("revise.diff.down", { delta: -d }));
     }
     parts.push(line);
   }
-  if (!parts.length && before.text !== after.text) parts.push("説明を変更");
-  return parts.length ? parts.join(" ／ ") : null;
+  if (!parts.length && before.text !== after.text) parts.push(tr("revise.diff.textChanged"));
+  return parts.length ? parts.join(tr("revise.diff.separator")) : null;
 }
 
 // 面の一覧を描く。prev があれば、変わった面に「改」を付けて差分を示す。変わった面の数を返す
@@ -351,17 +464,18 @@ function renderFaces(faces, { hitFace = null, prev = null } = {}) {
     const li = document.createElement("div");
     li.className = "face" + (hitFace === f.face ? " hit" : "") + (diff ? " changed" : "");
     li.dataset.face = f.face;
-    const power = f.type === "miss" ? "" : `（${f.power}）`;
     li.innerHTML = `
       <div class="face-head">
         <span class="face-no">${f.face}</span>
         <span class="face-name"></span>
-        ${diff ? '<span class="changed-tag">改</span>' : ""}
-        <span class="badge ${f.type}">${TYPE_LABEL[f.type]}${power}</span>
+        ${diff ? '<span class="changed-tag"></span>' : ""}
+        <span class="badge ${f.type}"></span>
       </div>
       <p class="face-text"></p>
       ${diff ? '<p class="face-diff"></p>' : ""}`;
     li.querySelector(".face-name").textContent = f.name;
+    li.querySelector(".badge").textContent = faceLabel(f);
+    if (diff) li.querySelector(".changed-tag").textContent = tr("revise.diff.changedTag");
     li.querySelector(".face-text").textContent = f.text;
     if (diff) li.querySelector(".face-diff").textContent = diff;
     list.appendChild(li);
@@ -371,7 +485,7 @@ function renderFaces(faces, { hitFace = null, prev = null } = {}) {
 
 document.getElementById("revise-btn").addEventListener("click", async () => {
   const instruction = document.getElementById("revise-input").value.trim();
-  if (!instruction) return toast("改造の指示を入力してください");
+  if (!instruction) return toast(tr("toast.reviseRequired"));
   const before = pencil;
   const data = await withLoading(() =>
     api(`/api/battle-pencils/${pencilId}/revise`, {
@@ -384,7 +498,7 @@ document.getElementById("revise-btn").addEventListener("click", async () => {
   reviseCount = data.revise_count ?? reviseCount + 1;
   maxRevise = data.max_revise_count ?? maxRevise;
   const changed = setPencil(data.pencil, { prev: before });
-  if (!changed) toast("技に変化はありませんでした（AIが元のまま返しました）");
+  if (!changed) toast(tr("toast.noChange"));
   if (autoArt()) requestArt(); // 改造後のキャラクターに合わせてイラストも作り直す
 });
 
@@ -405,7 +519,7 @@ document.getElementById("start-btn").addEventListener("click", async () => {
   pencilView.showFace(1);
   cpuView.mount(document.getElementById("stage-battle-cpu"));
   cpuView.showFace(1);
-  setBanner(BANNER_TEXT.player, "player");
+  setBanner(bannerText("player"), "player");
   renderBattle();
   show("screen-battle");
   refreshViews();
@@ -454,7 +568,7 @@ function renderCommands() {
   document.getElementById("swap-btn").disabled = busy || finished || !items.pencil_swap;
 }
 
-const BANNER_TEXT = { player: "あなたのターン！", cpu: "CPUのターン" };
+const bannerText = (who) => tr(`battle.turnBanner.${who}`);
 
 function setBanner(text, who) {
   document.getElementById("turn-banner").className = `turn-banner ${who}`;
@@ -481,7 +595,7 @@ const effectLayer = () => document.getElementById("effect-layer");
 function withTimeout(promise, ms) {
   let timer;
   const timeout = new Promise((_, reject) => {
-    timer = setTimeout(() => reject(new Error("演出がタイムアウトしました")), ms);
+    timer = setTimeout(() => reject(new Error(tr("error.effectTimeout"))), ms);
   });
   return Promise.race([promise, timeout]).finally(() => clearTimeout(timer));
 }
@@ -660,7 +774,7 @@ async function boostEffect(phase, created) {
   }
   const p = rectInLayer(panelOf(side));
   const label = addFx("fx-float", "boost", {
-    text: phase.label, // textContent で設定される
+    text: tr("battle.boostFloat"), // textContent で設定される
     style: { left: p.cx, top: p.cy },
   });
   created.push(label);
@@ -670,7 +784,7 @@ async function boostEffect(phase, created) {
 async function missEffect(phase, created) {
   const side = phase.actor;
   const r = rectInLayer(stageWrapOf(side));
-  const el = addFx("fx-miss", "", { text: "MISS", style: { left: r.cx, top: r.cy } });
+  const el = addFx("fx-miss", "", { text: tr("battle.miss"), style: { left: r.cx, top: r.cy } });
   created.push(el);
   const stage = document.getElementById(`stage-battle-${side}`);
   stage.classList.add("miss-wobble");
@@ -704,7 +818,7 @@ async function runPlan(plan, res) {
   try {
     for (const [i, phase] of plan.phases.entries()) {
       setActive(phase.actor);
-      setBanner(BANNER_TEXT[phase.actor], phase.actor);
+      setBanner(bannerText(phase.actor), phase.actor);
       let logged = false;
       const flushLog = () => {
         // Phase につき 1 回だけ追記する
@@ -764,7 +878,7 @@ async function takeAction(request, kind, { opts, prepare } = {}) {
       showResult(plan.result);
       return;
     }
-    setBanner("あなたのターン！", "player");
+    setBanner(bannerText("player"), "player");
   } catch (error) {
     toast(error.message);
     renderBattle(); // 途中まで動いた HP の表示を、保持している値へ戻す
@@ -846,15 +960,22 @@ function appendLog(lines) {
 }
 
 // ---- S-05：結果 ----
-const RESULT_TEXT = { win: "勝ち！", lose: "負け…", draw: "引き分け" };
 
 function showResult(result) {
   pendingLogFlush?.();
   clearSkillPopups();
-  document.getElementById("result-text").textContent = RESULT_TEXT[result];
-  document.getElementById("result-detail").textContent =
-    `あなた HP ${battle.player_hp} ／ CPU HP ${battle.cpu_hp}（${battle.turn - 1}ターン）`;
+  renderResultText(result);
   show("screen-result");
+}
+
+// 結果文言と詳細の描画（言語切り替え時の再描画にも使う）
+function renderResultText(result) {
+  document.getElementById("result-text").textContent = tr(`result.${result}`);
+  document.getElementById("result-detail").textContent = tr("result.detail", {
+    playerHp: battle.player_hp,
+    cpuHp: battle.cpu_hp,
+    turns: battle.turn - 1,
+  });
 }
 
 document.getElementById("again-btn").addEventListener("click", () => {
@@ -863,3 +984,5 @@ document.getElementById("again-btn").addEventListener("click", () => {
 
 // 初期表示：面の一覧は確認画面で描く
 window.addEventListener("load", () => pencilView.resize());
+
+Localizer.init();
