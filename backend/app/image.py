@@ -27,22 +27,24 @@ class ImageGenerationError(Exception):
     """画像生成に失敗した（フィルタで除外された場合を含む）。"""
 
 
-def build_prompt(pencil: Pencil) -> str:
+def build_prompt(pencil: Pencil, theme: str | None = None) -> str:
     # Stable Image Core は英語プロンプトが得意だが、まずは日本語の説明文をそのまま使う。
+    theme_part = f"Theme: {theme}. " if theme else ""
     return (
-        f"Illustration of a creature or monster for a 1990s Japanese battle pencil toy: "
+        f"Illustration of a character for a 1990s Japanese battle pencil toy: "
         f"{pencil.character.name}. {pencil.character.description}. "
-        f"Follow the type and body shape described above. "
-        f"The whole body is fully visible, centered, with a generous margin around it. "
-        f"colorful, cute, anime style, plain background"
+        f"{theme_part}"
+        f"colorful, cute, anime style, centered, plain background"
     )
 
 
-def generate_image(pencil: Pencil, invoke: InvokeImageFn | None = None) -> bytes:
+def generate_image(
+    pencil: Pencil, invoke: InvokeImageFn | None = None, theme: str | None = None
+) -> bytes:
     """キャラクター画像（JPEG。PNGより大幅に小さい）のバイト列を返す。失敗時は ImageGenerationError。"""
     invoke = invoke or _bedrock_invoke_image
     body = {
-        "prompt": build_prompt(pencil),
+        "prompt": build_prompt(pencil, theme),
         "negative_prompt": NEGATIVE_PROMPT,
         "aspect_ratio": "1:1",
         "output_format": "jpeg",

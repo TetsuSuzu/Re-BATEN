@@ -7,55 +7,7 @@
 import re
 from pathlib import Path
 
-from hypothesis import given, settings
-from hypothesis import strategies as st
-
-from app import ai, image
-from app.presets import DEFAULT_PENCIL
-
 CSS_PATH = Path(__file__).resolve().parents[2] / "frontend" / "styles.css"
-
-HUMANOID_WORDS = ["humanoid", "human", "person", "boy", "girl"]
-# 人型の語を含まない安全な文字列（description の素材）
-safe_text = st.text(
-    alphabet="abcdefghijklmnopqrstuvwxyz 0123456789あいうえおドラゴン炎", min_size=1, max_size=40
-).filter(lambda s: s.strip() != "")
-
-
-def _pencil(name: str, description: str):
-    pencil = DEFAULT_PENCIL.model_copy(deep=True)
-    pencil.character.name = name.strip()[:20] or "x"
-    pencil.character.description = description.strip()[:120] or "x"
-    return pencil
-
-
-@settings(max_examples=30, deadline=None)
-@given(name=safe_text, description=safe_text)
-def test_build_prompt_is_neutral_and_asks_full_body_with_margin(name, description):
-    pencil = _pencil(name, description)
-    prompt = image.build_prompt(pencil)
-    lower = prompt.lower()
-    assert pencil.character.description in prompt
-    for word in HUMANOID_WORDS:
-        assert not re.search(rf"\b{word}\b", lower), f"humanoid word {word!r} in prompt"
-    assert "a character" not in lower
-    assert "whole body" in lower or "full body" in lower
-    assert "margin" in lower
-    assert "centered" in lower
-
-
-DIVERSITY_KINDS = ["獣", "鳥", "爬虫類", "昆虫", "植物", "無機物", "幻獣"]
-
-
-def test_system_prompt_requires_diverse_monsters():
-    for kind in DIVERSITY_KINDS:
-        assert kind in ai.SYSTEM_PROMPT, f"SYSTEM_PROMPT lacks {kind}"
-    assert "種類" in ai.SYSTEM_PROMPT and "体型" in ai.SYSTEM_PROMPT
-    assert "見た目" in ai.SYSTEM_PROMPT
-
-
-def test_revise_prompt_requires_diverse_monsters():
-    assert "種類" in ai.REVISE_PROMPT and "体型" in ai.REVISE_PROMPT
 
 
 def _declarations(selector: str) -> str:

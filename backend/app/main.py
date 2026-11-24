@@ -47,11 +47,22 @@ def _load_pencil(pencil_id: str) -> Pencil:
     return Pencil.model_validate(item["pencil"])
 
 
-def _save_pencil(pencil_id: str, pencil: Pencil, revise_count: int = 0) -> None:
-    store.put(f"pencil#{pencil_id}", {
+def _save_pencil(
+    pencil_id: str,
+    pencil: Pencil,
+    revise_count: int = 0,
+    theme: str | None = None,
+    theme_en: str | None = None,
+) -> None:
+    item: dict = {
         "pencil": pencil.model_dump(),
         "revise_count": revise_count,
-    })
+    }
+    if theme is not None:
+        item["theme"] = theme
+    if theme_en is not None:
+        item["theme_en"] = theme_en
+    store.put(f"pencil#{pencil_id}", item)
 
 
 def _load_pencil_meta(pencil_id: str) -> tuple[Pencil, int]:
@@ -60,6 +71,19 @@ def _load_pencil_meta(pencil_id: str) -> tuple[Pencil, int]:
     if item is None:
         raise HTTPException(status_code=404, detail="バトエンが見つかりません")
     return Pencil.model_validate(item["pencil"]), item.get("revise_count", 0)
+
+
+def _load_item(pencil_id: str) -> tuple[Pencil, int, str | None, str | None]:
+    """鉛筆、改造回数、テーマ、テーマの英訳を返す（旧データではテーマは None）。"""
+    item = store.get(f"pencil#{pencil_id}")
+    if item is None:
+        raise HTTPException(status_code=404, detail="バトエンが見つかりません")
+    return (
+        Pencil.model_validate(item["pencil"]),
+        item.get("revise_count", 0),
+        item.get("theme"),
+        item.get("theme_en"),
+    )
 
 
 def _load_battle(battle_id: str) -> BattleState:
@@ -77,7 +101,7 @@ def _save_battle(battle: BattleState) -> None:
 def create_pencil(body: ThemeIn) -> dict:
     pencil = ai.generate_pencil(body.theme)
     pencil_id = uuid.uuid4().hex
-    _save_pencil(pencil_id, pencil, revise_count=0)
+    _save_pencil(pencil_id, pencil, revise_count=0, theme=body.theme)
     return {
         "id": pencil_id,
         "pencil": pencil.model_dump(),
@@ -88,15 +112,17 @@ def create_pencil(body: ThemeIn) -> dict:
 
 @app.post("/api/battle-pencils/{pencil_id}/revise")
 def revise_pencil(pencil_id: str, body: RevisionIn) -> dict:
-    pencil, revise_count = _load_pencil_meta(pencil_id)
+    pencil, revise_count, theme, theme_en = _load_item(pencil_id)
     if revise_count >= MAX_REVISE_COUNT:
         raise HTTPException(
             status_code=409,
             detail=f"改造は最大{MAX_REVISE_COUNT}回までです。鉛筆が短くなりすぎました！",
         )
-    pencil = ai.revise_pencil(pencil, body.instruction)
+    pencil = ai.revise_pencil(pencil, body.instruction, theme=theme)
     revise_count += 1
-    _save_pencil(pencil_id, pencil, revise_count=revise_count)
+    _save_pencil(
+        pencil_id, pencil, revise_count=revise_count, theme=theme, theme_en=theme_en
+    )
     return {
         "id": pencil_id,
         "pencil": pencil.model_dump(),
@@ -108,9 +134,15 @@ def revise_pencil(pencil_id: str, body: RevisionIn) -> dict:
 @app.post("/api/battle-pencils/{pencil_id}/image")
 def create_pencil_image(pencil_id: str) -> dict:
     """バトエンのキャラクター画像を生成して返す（DynamoDB の容量制限のため保存はしない）。"""
-    pencil = _load_pencil(pencil_id)
+    pencil, revise_count, theme, theme_en = _load_item(pencil_id)
+    if theme and not theme_en:
+        theme_en = ai.translate_theme(theme)
+        if theme_en:
+            _save_pencil(
+                pencil_id, pencil, revise_count=revise_count, theme=theme, theme_en=theme_en
+            )
     try:
-        png = image.generate_image(pencil)
+        png = image.generate_image(pencil, theme=(theme_en or theme) if theme else None)
     except image.ImageGenerationError as error:
         raise HTTPException(status_code=502, detail=str(error)) from error
     return {
