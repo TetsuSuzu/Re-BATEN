@@ -244,17 +244,19 @@
     - 技種別バッジ、残り改造回数、ターンバナー、結果文言、結果詳細を再描画する
     - 進行中のSkill_Popupとフロート要素には触れない
     - 演出の進行、HP、アニメーション時間には影響させない
+    - 注: 仕様変更により `refreshDynamic` は不要になった。削除はタスク15.5で行う
     - _Requirements: 4.6, 10.1, 10.2_
 
   - [ ]* 9.4 Write property test for dynamic message catalog conformance
     - **Property 6: 動的文言はLocaleのCatalogに従う**
-    - `frontend/tests/i18n-dynamic-messages.test.js` に追加する
-    - **Validates: Requirements 4.1, 4.2, 4.3, 4.4**
+    - `frontend/tests/i18n-dynamic-messages.test.js` に追加する。入力は技種別・数値・結果種別と、描画時点のPlay_SessionのLocaleとする（切り替え後の再描画は対象外）
+    - **Validates: Requirements 4.1, 4.2, 4.3, 4.4, 4.6**
 
-  - [ ]* 9.5 Write property test for state preservation on locale switch
-    - **Property 1: Locale切り替えはゲーム状態を変更しない**
-    - `frontend/tests/i18n-state-preservation.test.js` に実装する
-    - **Validates: Requirements 1.4, 9.1**
+  - [ ]* 9.5 Write property test for locale in all API requests
+    - **Property 28: Play_Sessionの間、すべてのAPIリクエストに同じLocaleが含まれる**
+    - `frontend/tests/i18n-api-locale.test.js` に実装する。`fetch` をスタブして `api()` のURLの `locale` クエリを検査する
+    - 旧Property 1（Locale切り替えはゲーム状態を変更しない）は、Localeの切り替えがタイトル画面に限定されたため廃止した。後継はProperty 27（タスク15.7）
+    - **Validates: Requirements 5.1, 9.3, 9.4**
 
 - [x] 10. `battle-plan.js` を言語非依存にする
   - [x] 10.1 `frontend/battle-plan.js` を更新する
@@ -289,6 +291,59 @@
 - [x] 14. Final checkpoint - Ensure all tests pass
   - Ensure all tests pass, ask the user if questions arise.
 
+- [x] 15. Language_Switcherをタイトル画面のみに限定する（仕様変更への対応）
+  - 実装済みの全画面切替（タスク8.1、8.2、9.3、11.1）を、要件1.2〜1.4、1.7、1.8、9.1、9.5に合わせて修正する
+  - [x] 15.1 `frontend/i18n.js` に `isSwitcherVisible` を追加する
+    - `I18n.isSwitcherVisible({ activeScreen, loading })` を実装し、`activeScreen === "screen-title"` かつ `loading === false` のときだけ真を返す
+    - DOMに依存させず、`module.exports` と `window.I18n` で公開する
+    - _Requirements: 1.2, 1.3, 1.4, 11.5_
+
+  - [x] 15.2 `frontend/session.js` を新規作成する
+    - `Session.initialPlayState()` と `Session.resetPlayState(state)` を、DOM非依存のIIFEで実装し、`window.Session` と `module.exports` で公開する
+    - 対象は、生成済みの鉛筆、改造回数、改造前後の差分、イラスト、対戦状態、結果とする。`resetPlayState` はLocaleとStored_Localeを変更しない
+    - `app.js` の実際の状態変数名を確認し、対象に漏れがないようにする
+    - _Requirements: 9.1, 9.2, 1.8_
+
+  - [x] 15.3 `frontend/styles.css` のLanguage_Switcherをタイトル画面内の配置に変更する
+    - `.lang-switcher` の全画面前提の固定配置（1097行付近）を、`#screen-title` 内に収まる配置へ書き換える
+    - 幅360px以上で `#screen-title` の幅からはみ出さないようにする。`hidden` 属性のとき確実に非表示になるようにする
+    - _Requirements: 1.2, 1.6, 10.1_
+
+  - [x] 15.4 `frontend/index.html` と Message_Catalog を更新する
+    - `#lang-switcher` を `<body>` 直下から `#screen-title` の内側へ移し、「全画面で操作可能」のコメントを更新する
+    - 結果画面に `data-go="screen-title"` を持つ「タイトルへ」ボタンを追加し、`data-i18n` のキーを `frontend/i18n.js` の `ja` / `en` に同じプレースホルダー名で登録する（`ja` は「タイトルへ」）
+    - `session.js` を `app.js` より前に読み込む
+    - 「もう一度」（`#again-btn`）は `screen-theme` への遷移のまま変えない
+    - _Requirements: 1.2, 1.7, 3.5, 9.5, 11.3_
+
+  - [x] 15.5 `frontend/app.js` の画面制御と状態の破棄を更新する
+    - `show(id)` とLoading_Overlayの表示・非表示のたびに `I18n.isSwitcherVisible` を評価し、`#lang-switcher` の `hidden` を更新する
+    - `show("screen-title")` のとき `Session.resetPlayState` の結果で状態を置き換え、確認・対戦・結果画面のDOMも空に戻す。破棄処理は `show()` に一本化し、ボタン個別のハンドラには持たせない
+    - `Localizer.refreshDynamic()` と、`setLocale` / `apply` からの呼び出し、`BattlePlan.setLocale` の切り替え中再描画に関わる処理を削除する。`apply()` はタイトル画面の文言、`html lang`、`title` の更新に使う
+    - `api()` は常に `Localizer.current` を `locale` クエリに付ける（既存）。Play_Sessionの間Localeは固定される
+    - _Requirements: 1.2, 1.3, 1.4, 1.8, 4.6, 9.1, 9.2, 9.4, 9.5_
+
+  - [ ]* 15.6 Write property test for Language_Switcher visibility
+    - **Property 1: Language_Switcherの表示はTitle_Screenかつ非ローディングのときだけ**
+    - `frontend/tests/i18n-switcher-visibility.test.js` にfast-checkで実装する
+    - **Validates: Requirements 1.2, 1.3, 1.4**
+
+  - [ ]* 15.7 Write property test for Play_Session state discard
+    - **Property 27: Title_Screen表示でPlay_Sessionの状態が破棄される**
+    - `frontend/tests/session-reset.test.js` にfast-checkで実装する
+    - **Validates: Requirements 9.1, 9.2, 1.8**
+
+  - [ ]* 15.8 Write jsdom unit tests for title-only switcher
+    - `frontend/tests/i18n-title-only-switcher.test.js` に実装する
+    - `#lang-switcher` が `#screen-title` の内側にあり、他のScreenとLoading_Overlay表示中に `hidden` になることを確認する
+    - 結果画面の「タイトルへ」でTitle_Screenが表示され、鉛筆、改造回数、差分、イラスト、対戦・結果の表示が初期状態になることを確認する
+    - 「もう一度」でLocaleと `<html lang>` が変わらず、Language_Switcherが非表示のままであることを確認する
+    - Title_Screenで切り替えた後、テーマ入力画面の静的文言が選択したLocaleになることを確認する
+    - _Requirements: 1.2, 1.3, 1.4, 1.5, 1.7, 1.8, 9.1, 9.5_
+
+- [x] 16. Final checkpoint - タイトル限定の切替を含めて確認する
+  - Ensure all tests pass, ask the user if questions arise.
+
 ## Notes
 
 - `*` 付きのサブタスクは任意で、MVPではスキップできる
@@ -321,7 +376,12 @@
     { "id": 16, "tasks": ["9.5"] },
     { "id": 17, "tasks": ["12"] },
     { "id": 18, "tasks": ["13.1"] },
-    { "id": 19, "tasks": ["14"] }
+    { "id": 19, "tasks": ["14"] },
+    { "id": 20, "tasks": ["15.1", "15.2", "15.3"] },
+    { "id": 21, "tasks": ["15.4"] },
+    { "id": 22, "tasks": ["15.5"] },
+    { "id": 23, "tasks": ["15.6", "15.7", "15.8"] },
+    { "id": 24, "tasks": ["16"] }
   ]
 }
 ```

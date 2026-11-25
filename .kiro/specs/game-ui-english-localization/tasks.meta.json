@@ -439,6 +439,108 @@
         "chatSessionId": "sess_4d92e944-2aa2-40f5-954e-5a38eac49982",
         "timestamp": 1795527137310
       }
+    ],
+    "15.1 `frontend/i18n.js` に `isSwitcherVisible` を追加する": [
+      {
+        "executionId": "402b3601-e124-4d53-8b91-35250db6a70e",
+        "chatSessionId": "sess_58614adb-295c-44a7-b34f-2e6134826808",
+        "timestamp": 1795572634337
+      },
+      {
+        "executionId": "402b3601-e124-4d53-8b91-35250db6a70e",
+        "chatSessionId": "sess_58614adb-295c-44a7-b34f-2e6134826808",
+        "timestamp": 1795572643862
+      },
+      {
+        "executionId": "402b3601-e124-4d53-8b91-35250db6a70e",
+        "chatSessionId": "sess_58614adb-295c-44a7-b34f-2e6134826808",
+        "timestamp": 1795572689276
+      }
+    ],
+    "15.2 `frontend/session.js` を新規作成する": [
+      {
+        "executionId": "402b3601-e124-4d53-8b91-35250db6a70e",
+        "chatSessionId": "sess_58614adb-295c-44a7-b34f-2e6134826808",
+        "timestamp": 1795572635013
+      },
+      {
+        "executionId": "402b3601-e124-4d53-8b91-35250db6a70e",
+        "chatSessionId": "sess_58614adb-295c-44a7-b34f-2e6134826808",
+        "timestamp": 1795572644517
+      },
+      {
+        "executionId": "402b3601-e124-4d53-8b91-35250db6a70e",
+        "chatSessionId": "sess_58614adb-295c-44a7-b34f-2e6134826808",
+        "timestamp": 1795572689943
+      }
+    ],
+    "15.3 `frontend/styles.css` のLanguage_Switcherをタイトル画面内の配置に変更する": [
+      {
+        "executionId": "402b3601-e124-4d53-8b91-35250db6a70e",
+        "chatSessionId": "sess_58614adb-295c-44a7-b34f-2e6134826808",
+        "timestamp": 1795572635528
+      },
+      {
+        "executionId": "402b3601-e124-4d53-8b91-35250db6a70e",
+        "chatSessionId": "sess_58614adb-295c-44a7-b34f-2e6134826808",
+        "timestamp": 1795572645387
+      },
+      {
+        "executionId": "402b3601-e124-4d53-8b91-35250db6a70e",
+        "chatSessionId": "sess_58614adb-295c-44a7-b34f-2e6134826808",
+        "timestamp": 1795572690562
+      }
+    ],
+    "15.4 `frontend/index.html` と Message_Catalog を更新する": [
+      {
+        "executionId": "402b3601-e124-4d53-8b91-35250db6a70e",
+        "chatSessionId": "sess_58614adb-295c-44a7-b34f-2e6134826808",
+        "timestamp": 1795572635974
+      },
+      {
+        "executionId": "402b3601-e124-4d53-8b91-35250db6a70e",
+        "chatSessionId": "sess_58614adb-295c-44a7-b34f-2e6134826808",
+        "timestamp": 1795572693870
+      },
+      {
+        "executionId": "402b3601-e124-4d53-8b91-35250db6a70e",
+        "chatSessionId": "sess_58614adb-295c-44a7-b34f-2e6134826808",
+        "timestamp": 1795573994666
+      }
+    ],
+    "15.5 `frontend/app.js` の画面制御と状態の破棄を更新する": [
+      {
+        "executionId": "402b3601-e124-4d53-8b91-35250db6a70e",
+        "chatSessionId": "sess_58614adb-295c-44a7-b34f-2e6134826808",
+        "timestamp": 1795572636413
+      },
+      {
+        "executionId": "402b3601-e124-4d53-8b91-35250db6a70e",
+        "chatSessionId": "sess_58614adb-295c-44a7-b34f-2e6134826808",
+        "timestamp": 1795573998471
+      },
+      {
+        "executionId": "402b3601-e124-4d53-8b91-35250db6a70e",
+        "chatSessionId": "sess_58614adb-295c-44a7-b34f-2e6134826808",
+        "timestamp": 1795574156370
+      }
+    ],
+    "16. Final checkpoint - タイトル限定の切替を含めて確認する": [
+      {
+        "executionId": "402b3601-e124-4d53-8b91-35250db6a70e",
+        "chatSessionId": "sess_58614adb-295c-44a7-b34f-2e6134826808",
+        "timestamp": 1795572636929
+      },
+      {
+        "executionId": "402b3601-e124-4d53-8b91-35250db6a70e",
+        "chatSessionId": "sess_58614adb-295c-44a7-b34f-2e6134826808",
+        "timestamp": 1795574166980
+      },
+      {
+        "executionId": "402b3601-e124-4d53-8b91-35250db6a70e",
+        "chatSessionId": "sess_58614adb-295c-44a7-b34f-2e6134826808",
+        "timestamp": 1795574263400
+      }
     ]
   }
 }

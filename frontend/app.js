@@ -2,10 +2,80 @@ import * as THREE from "three";
 
 // ---- 画面の切り替え ----
 const screens = document.querySelectorAll(".screen");
+
+// Language_Switcher は「タイトル画面かつローディングでない」ときだけ表示する
+function updateSwitcherVisibility() {
+  const switcher = document.getElementById("lang-switcher");
+  if (!switcher) return;
+  const activeScreen = document.querySelector(".screen.active")?.id ?? null;
+  const isLoading = !document.getElementById("loading").hidden;
+  switcher.hidden = !window.I18n.isSwitcherVisible({ activeScreen, loading: isLoading });
+}
+
+// Play_Session の状態を破棄する。タイトル画面の表示（show）からだけ呼ぶ。Locale は変えない
+function discardPlaySession() {
+  const next = window.Session.resetPlayState({
+    pencilId, pencil, battleId, battle, reviseCount, maxRevise, artUrl, lastRevisePrev,
+  });
+  pencilId = next.pencilId;
+  pencil = next.pencil;
+  battleId = next.battleId;
+  battle = next.battle;
+  reviseCount = next.reviseCount;
+  maxRevise = next.maxRevise;
+  lastRevisePrev = next.diff;
+  artToken++; // 遅れて届くイラスト応答を無視する
+  setArt(next.image);
+  setArtStatus("");
+  busy = false;
+  pendingLogFlush = null;
+
+  // 3D 鉛筆・演出
+  pencilView.unmount();
+  cpuView.unmount();
+  pencilView.setShave(0);
+  effectLayer().replaceChildren();
+  setActive(null);
+
+  // 入力・確認画面
+  document.getElementById("theme-input").value = "";
+  document.getElementById("revise-input").value = "";
+  for (const id of ["pencil-name", "char-name"]) document.getElementById(id).textContent = "―";
+  document.getElementById("char-desc").textContent = "";
+  document.getElementById("faces").replaceChildren();
+  document.getElementById("pencil-length-count").textContent = "";
+  document.getElementById("pencil-length-fill").style.width = "100%";
+  document.getElementById("pencil-length-segments").replaceChildren();
+  document.getElementById("image-btn").disabled = false;
+  document.getElementById("revise-btn").disabled = false;
+
+  // 対戦画面
+  document.getElementById("battle-log").replaceChildren();
+  document.getElementById("player-char-mini").replaceChildren();
+  document.getElementById("cpu-char-mini").replaceChildren();
+  setHp("player", 100);
+  setHp("cpu", 100);
+  document.getElementById("turn-no").textContent = "1";
+  document.getElementById("turn-banner").className = "turn-banner";
+
+  // 結果画面
+  document.getElementById("result-text").textContent = "―";
+  document.getElementById("result-detail").textContent = "";
+  document.getElementById("result-emblem").replaceChildren();
+
+  // 破棄で空にした data-i18n 付きの固定文言（名前・バナー）を現在の Locale に戻す
+  for (const id of ["player-fighter-name", "cpu-fighter-name", "turn-banner-text"]) {
+    const el = document.getElementById(id);
+    el.textContent = tr(el.dataset.i18n);
+  }
+}
+
 function show(id) {
   // 確認画面には 3D 鉛筆を置かない（対戦画面から戻ったときに canvas を残さない）
   if (id === "screen-confirm") pencilView.unmount();
+  if (id === "screen-title") discardPlaySession();
   screens.forEach((s) => s.classList.toggle("active", s.id === id));
+  updateSwitcherVisibility();
   window.scrollTo({ top: 0 });
   // 表示されてから大きさを合わせる（非表示のままでは幅が 0 になるため）
   requestAnimationFrame(() => {
@@ -76,39 +146,6 @@ const Localizer = {
       btn.classList.toggle("active", on);
     });
     window.BattlePlan?.setLocale?.(locale);
-    this.refreshDynamic();
-  },
-
-  // 表示中の動的文言を現在の Locale で描き直す。状態は読むだけで書き換えず、API も呼ばない。
-  // 進行中の Skill_Popup・フロート（Effect_Layer）や HP・演出の進行には触れない。
-  // 起動時（鉛筆・対戦が無い状態）に呼んでも何もしない
-  refreshDynamic() {
-    if (pencil) {
-      // 技種別バッジ・「改」タグ・差分文（面の DOM は作り直さず、文言だけ差し替える）
-      for (const f of pencil.faces) {
-        const li = document.querySelector(`#faces .face[data-face="${f.face}"]`);
-        if (!li) continue;
-        const badge = li.querySelector(".badge");
-        if (badge) badge.textContent = faceLabel(f);
-        const tag = li.querySelector(".changed-tag");
-        if (tag) tag.textContent = tr("revise.diff.changedTag");
-        const diffEl = li.querySelector(".face-diff");
-        const before = lastRevisePrev?.faces.find((x) => x.face === f.face);
-        const diff = before ? faceDiff(before, f) : null;
-        if (diffEl && diff) diffEl.textContent = diff;
-      }
-      // 残りの改造回数（表示文言のみ。ボタンの状態や長さの表示は変えない）
-      const left = Math.max(0, maxRevise - reviseCount);
-      document.getElementById("pencil-length-count").textContent = tr("confirm.pencilLength.remaining", { count: left });
-    }
-    if (battle) {
-      // ターンバナー（今の手番側は class から読み、文言だけ差し替える）
-      const bannerEl = document.getElementById("turn-banner");
-      const who = bannerEl.classList.contains("cpu") ? "cpu" : bannerEl.classList.contains("player") ? "player" : null;
-      if (who) document.getElementById("turn-banner-text").textContent = bannerText(who);
-      // 結果文言と詳細（決着後のみ）
-      if (battle.result) renderResultText(battle.result);
-    }
   },
 };
 window.Localizer = Localizer;
@@ -151,6 +188,7 @@ async function api(path, options = {}) {
 
 async function withLoading(task) {
   loading.hidden = false;
+  updateSwitcherVisibility();
   try {
     return await task();
   } catch (error) {
@@ -158,6 +196,7 @@ async function withLoading(task) {
     return null;
   } finally {
     loading.hidden = true;
+    updateSwitcherVisibility();
   }
 }
 
@@ -968,7 +1007,7 @@ function showResult(result) {
   show("screen-result");
 }
 
-// 結果文言と詳細の描画（言語切り替え時の再描画にも使う）
+// 結果文言と詳細の描画
 function renderResultText(result) {
   document.getElementById("result-text").textContent = tr(`result.${result}`);
   document.getElementById("result-detail").textContent = tr("result.detail", {
@@ -986,3 +1025,4 @@ document.getElementById("again-btn").addEventListener("click", () => {
 window.addEventListener("load", () => pencilView.resize());
 
 Localizer.init();
+updateSwitcherVisibility();

@@ -76,11 +76,7 @@ def _pencil(name: str, description: str):
 
 
 def _pre_build_prompt(name: str, description: str) -> str:
-    return (
-        f"Illustration of a character for a 1990s Japanese battle pencil toy: "
-        f"{name}. {description}. "
-        f"colorful, cute, anime style, centered, plain background"
-    )
+    return f"{image.PROMPT_HEAD}{name}. {description}. {image.PROMPT_STYLE}"
 
 
 @settings(max_examples=30, deadline=None)
@@ -99,7 +95,7 @@ def test_build_prompt_with_theme_differs_only_by_theme_clause(name, description,
     clause = f"Theme: {theme}. "
     assert prompt.count(clause) >= 1
     # 名前・説明の直後に1度だけ差し込まれた句を取り除くと、9706b24~1 と一致する。
-    head = f"Illustration of a character for a 1990s Japanese battle pencil toy: {name}. {description}. "
+    head = f"{image.PROMPT_HEAD}{name}. {description}. "
     assert prompt.startswith(head + clause)
     assert prompt.replace(head + clause, head, 1) == _pre_build_prompt(name, description)
 
