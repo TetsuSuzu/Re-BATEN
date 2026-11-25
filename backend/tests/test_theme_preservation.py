@@ -73,9 +73,9 @@ def _failing_ai(system: str, prompt: str) -> str:
 @given(pencil=pencils())
 def test_build_prompt_without_theme_is_unchanged(pencil):
     expected = (
-        "Illustration of a character for a 1990s Japanese battle pencil toy: "
+        f"{image.PROMPT_HEAD}"
         f"{pencil.character.name}. {pencil.character.description}. "
-        "colorful, cute, anime style, centered, plain background"
+        f"{image.PROMPT_STYLE}"
     )
     assert image.build_prompt(pencil) == expected
 
@@ -89,7 +89,7 @@ def test_generate_image_body_format_is_unchanged(pencil):
     body = bodies[-1]
     assert body["aspect_ratio"] == "1:1"
     assert body["output_format"] == "jpeg"
-    assert body["negative_prompt"] == image.NEGATIVE_PROMPT == "text, letters, watermark, signature, blurry, low quality"
+    assert body["negative_prompt"] == image.NEGATIVE_PROMPT
     assert body["prompt"] == image.build_prompt(pencil)
 
 

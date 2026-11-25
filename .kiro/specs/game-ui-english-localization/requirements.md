@@ -17,11 +17,28 @@ Re-BATEN（バトエン復活）は、テーマからAIが六角形の鉛筆と�
 - AIが生成する表示用の文字列フィールドは、`name`（鉛筆名、30文字以内）、`character.name`（キャラクター名、20文字以内）、`character.description`（120文字以内）、`faces[].name`、`faces[].text` の5種類である。フロントエンドは `pencil-name`、`char-name`、`char-desc` の各要素と、対戦画面のキャラクター表示（`p.character.name`、`p.character.description`、アバターの頭文字）に表示する。`type` と `power` は文言ではないため対象外である。
 - 3D鉛筆、イラスト生成（`image.py`）は文言を持たない、またはテーマの英訳を使うため、言語切替の影響を受けない。
 
+### Language_Switcher の現状と、今回の仕様変更との差分
+
+仕様変更: Language_Switcherはタイトル画面でのみ表示・操作できるようにする。他のScreen（テーマ入力、確認・改造、対戦、結果）とローディング表示中には表示しない。選んだLocaleは以降のScreenとセッションで保持する。
+
+| 項目 | 現状（`frontend/` の実装） | 変更後 |
+|---|---|---|
+| 配置 | `index.html` の `<body>` 直下、`.app` の外に `#lang-switcher`（`.lang-btn[data-lang="ja"/"en"]` の2ボタン）を1つ置いている。コメントは「全画面で操作可能」。`#screen-title` の内側には置いていない | `#screen-title` の内側に置く、または `#screen-title` の表示中だけ表示する |
+| 表示制御 | `show(id)`（`app.js`）は `.screen` の `active` クラスだけを切り替える。`#lang-switcher` は画面に関係なく常に表示される | 画面遷移のたびに、タイトル画面以外では `#lang-switcher` を非表示にする |
+| 位置指定 | `styles.css` の `.lang-switcher`（1097行付近）は「.app の外、全画面で操作可能」前提のスタイル | タイトル画面の中に収まる配置へ変更する |
+| 切替の処理 | `Localizer.init()` が `#lang-switcher .lang-btn[data-lang]` にクリックを登録する。`setLocale` は `localStorage`（キー `re-baten:locale`）へ保存し、`apply()` を呼ぶ | 処理は変更しない。保存と初期Locale決定（要件2）は維持する |
+| 切替後の再描画 | `apply()` が静的文言・`html lang`・`title` を更新し、`refreshDynamic()` が鉛筆・対戦中の動的文言（技種別バッジ、残り改造回数、ターンバナー、結果文言）を描き直す。`BattlePlan.setLocale` も呼ぶ | 切替はタイトル画面でのみ起こるため、動的文言の再描画（`refreshDynamic`）と演出中の切替の考慮は不要になる。`apply()` はタイトル画面の文言、`html lang`、`title` の更新に使う |
+| タイトルへの戻り | タイトルへ戻る経路は、テーマ入力画面の「もどる」（`data-go="screen-title"`）だけである。結果画面の「もう一度」（`#again-btn`）は `screen-theme` へ遷移し、タイトルを経由しない。`show()` は生成済みの鉛筆（`pencil`）や対戦（`battle`）の状態を消さない | タイトル画面の表示時に、前回の生成済みデータと対戦状態を破棄する（要件9） |
+| 結果画面から言語を変える経路 | 結果画面でも切替できる（現状は全画面で操作可能） | 結果画面からは切替できない。言語を変えるには、タイトル画面へ戻る必要がある。結果画面にタイトルへ戻る操作が無い場合は、追加する（要件1.7） |
+
 ## Glossary
 
 - **Game_UI**: `frontend/` 配下のHTML、CSS、JavaScriptで構成されるゲーム画面全体。
 - **Locale**: 表示言語。`ja`（日本語）または `en`（英語）のいずれか。
-- **Language_Switcher**: プレイヤーがLocaleを選ぶためのUI部品。
+- **Language_Switcher**: プレイヤーがLocaleを選ぶためのUI部品。タイトル画面でのみ表示・操作できる。
+- **Title_Screen**: 画面ID `screen-title` のScreen。Language_Switcherを表示する唯一のScreen。
+- **Play_Session**: Title_Screenから結果画面までの1回のプレイの流れ。Title_Screenが表示されるたびに新しいPlay_Sessionが始まる。
+- **Loading_Overlay**: 生成・改造・対戦開始の処理中に表示するローディング表示。
 - **Message_Catalog**: Localeごとの表示文言を、識別キーに対応づけて保持するデータ。
 - **Localizer**: Message_Catalogから現在のLocaleの文言を取り出し、Game_UIに反映するフロントエンドのモジュール。
 - **Screen**: タイトル、テーマ入力、確認・改造、対戦、結果の各画面。
@@ -41,17 +58,20 @@ Re-BATEN（バトエン復活）は、テーマからAIが六角形の鉛筆と�
 
 ## Requirements
 
-### Requirement 1: 表示言語の切り替え
+### Requirement 1: タイトル画面での表示言語の選択
 
-**User Story:** As a プレイヤー, I want 日本語と英語を切り替えられる, so that 自分の言語でゲームを遊べる
+**User Story:** As a プレイヤー, I want タイトル画面で日本語と英語を選べる, so that 自分の言語でゲームを遊べる
 
 #### Acceptance Criteria
 
 1. THE Game_UI SHALL 日本語（`ja`）と英語（`en`）の2つのLocaleをサポートする
-2. THE Language_Switcher SHALL タイトル画面を含むすべてのScreenで操作可能な位置に表示される
-3. WHEN プレイヤーがLanguage_SwitcherでLocaleを選ぶ, THE Localizer SHALL 現在表示中のScreenのすべての文言を、ページを再読み込みせずに選択されたLocaleへ更新する
-4. WHEN プレイヤーがLocaleを切り替える, THE Game_UI SHALL 入力済みのテーマ文字列、改造指示文字列、HP、ターン番号、Battle_Log、および現在のScreenを変更しない
-5. THE Language_Switcher SHALL 現在選択されているLocaleを視覚的に判別できる状態で表示する
+2. WHILE Title_Screenが表示されている, THE Game_UI SHALL Language_Switcherを表示し、操作可能にする
+3. WHILE Title_Screen以外のScreen（テーマ入力、確認・改造、対戦、結果）が表示されている, THE Game_UI SHALL Language_Switcherを表示せず、操作できない状態にする
+4. WHILE Loading_Overlayが表示されている, THE Game_UI SHALL Language_Switcherを表示せず、操作できない状態にする
+5. WHEN プレイヤーがTitle_ScreenのLanguage_SwitcherでLocaleを選ぶ, THE Localizer SHALL Title_Screenのすべての文言を、ページを再読み込みせずに選択されたLocaleへ更新する
+6. THE Language_Switcher SHALL 現在選択されているLocaleを視覚的に判別できる状態で表示する
+7. THE Game_UI SHALL 結果画面から、Title_Screenへ戻る操作を提供する
+8. WHEN プレイヤーがTitle_Screenから次のScreenへ進む, THE Game_UI SHALL 選択されたLocaleを以降のすべてのScreenとPlay_Sessionの間で使い続ける
 
 ### Requirement 2: 初期Localeの決定と保持
 
@@ -63,8 +83,9 @@ Re-BATEN（バトエン復活）は、テーマからAIが六角形の鉛筆と�
 2. WHEN Game_UIが起動し、Stored_Localeが存在せず、ブラウザの優先言語が `en` で始まる, THE Localizer SHALL 初期Localeを `en` にする
 3. WHEN Game_UIが起動し、Stored_Localeが存在せず、ブラウザの優先言語が `en` で始まらない, THE Localizer SHALL 初期Localeを `ja` にする
 4. IF Stored_Localeが `ja` と `en` のどちらでもない, THEN THE Localizer SHALL Stored_Localeを無視して要件2.2および2.3の規則で初期Localeを決める
-5. WHEN プレイヤーがLocaleを切り替える, THE Localizer SHALL 選択されたLocaleをStored_Localeとして保存する
+5. WHEN プレイヤーがTitle_ScreenでLocaleを選ぶ, THE Localizer SHALL 選択されたLocaleをStored_Localeとして保存する
 6. IF localStorageへの読み書きが失敗する, THEN THE Localizer SHALL エラーを表示せずに、メモリ上のLocaleで動作を継続する
+7. WHEN ページが再読み込みされる, THE Localizer SHALL 要件2.1〜2.4の規則で初期Localeを決める
 
 ### Requirement 3: 静的UI文言の英語化
 
@@ -90,7 +111,7 @@ Re-BATEN（バトエン復活）は、テーマからAIが六角形の鉛筆と�
 3. WHILE Localeが `en` である, THE Skill_Popup SHALL 手番側ラベル、面番号、技名、効果文（ダメージ量、回復量、強化、何も起こらない）、および欠損時の代替文言を英語で表示する
 4. WHILE Localeが `en` である, THE Game_UI SHALL ターンバナー、ブースト演出ラベル、結果文言（勝ち、負け、引き分け）、結果詳細（双方のHPと経過ターン数）を英語で表示する
 5. THE Localizer SHALL 数値を含む文言を、Locale固有の語順で数値を差し込める形式で保持する
-6. WHEN Localeが切り替わる, THE Game_UI SHALL 表示中の動的文言（技種別バッジ、残り改造回数、ターンバナー、結果文言、結果詳細）を再描画して選択されたLocaleへ更新する
+6. WHEN Game_UIが動的文言（技種別バッジ、残り改造回数、ターンバナー、結果文言、結果詳細）を描画する, THE Game_UI SHALL 描画時点のPlay_SessionのLocaleを使う
 
 ### Requirement 5: 対戦ログとAPIメッセージの言語対応
 
@@ -159,27 +180,27 @@ Re-BATEN（バトエン復活）は、テーマからAIが六角形の鉛筆と�
 | 日本語の維持 | `ja` で日本語の応答が従来どおり受理され、既存のテストの結果が変わらないことを確認する | 8.10、11.1 |
 | 実機の確認 | Bedrockを実際に呼び出す手動の確認で、`en` の生成と改造の結果を目視し、画面のキャラクター名、技名、効果の説明が英語であることを確認する。自動テストには含めない | 8.3 |
 
-### Requirement 9: 生成済みコンテンツの言語切替時の扱い
+### Requirement 9: Play_Sessionをまたぐ生成済みコンテンツの扱い
 
-**User Story:** As a プレイヤー, I want 言語を切り替えたときに生成済みの鉛筆が壊れない, so that 作った鉛筆をそのまま使い続けられる
-
-#### Acceptance Criteria
-
-1. WHEN プレイヤーが鉛筆生成後または対戦中にLocaleを切り替える, THE Game_UI SHALL 生成済みのGenerated_Contentを翻訳せず元の言語のまま表示し、UIの固定文言と動的文言のみを新しいLocaleへ切り替える
-2. WHEN Localeが切り替わる, THE Game_UI SHALL 生成済みの鉛筆と進行中の対戦の状態をBattle_APIへ再送信せずに保持する
-3. WHEN プレイヤーが新しい鉛筆を生成または改造する, THE Game_UI SHALL その時点のLocaleでGenerated_Contentを要求する
-
-### Requirement 10: 演出中の言語切替と表示の崩れ防止
-
-**User Story:** As a プレイヤー, I want 英語でもレイアウトが崩れず演出が正常に動く, so that 快適に遊べる
+**User Story:** As a プレイヤー, I want タイトルへ戻って言語を変えたとき、前回の鉛筆が混ざらない, so that 選んだ言語で新しく遊べる
 
 #### Acceptance Criteria
 
-1. WHILE 対戦演出が再生中である, THE Language_Switcher SHALL 操作可能なまま、演出の進行、HP、アニメーションの時間を変更しない
-2. WHEN 対戦演出の再生中にLocaleが切り替わる, THE Game_UI SHALL 進行中のSkill_Popupとフロート表示の既存の内容を再生終了まで維持し、以降に表示される文言から新しいLocaleを使う
-3. WHILE Localeが `en` である, THE Game_UI SHALL 幅360px以上のビューポートで、ボタン、HPエリア、コマンド領域、Skill_Popupの文言が各コンテナからはみ出さずに表示される
-4. WHILE Localeが `en` である, THE Skill_Popup SHALL 既存の配置規則（机の中央、余白8px）に従って表示される
-5. IF Message_Catalogに現在のLocaleのキーが存在しない, THEN THE Localizer SHALL `ja` の文言を表示し、キー名をコンソールに警告として記録する
+1. WHEN Title_Screenが表示される, THE Game_UI SHALL 前のPlay_Sessionの生成済みの鉛筆、改造回数、改造前後の差分、イラスト、対戦の状態、結果を破棄する
+2. THE Game_UI SHALL 生成済みのGenerated_Contentを翻訳しない
+3. WHEN プレイヤーが鉛筆を生成または改造する, THE Game_UI SHALL 現在のPlay_SessionのLocaleでGenerated_Contentを要求する
+4. WHILE 1つのPlay_Sessionが続いている, THE Game_UI SHALL Battle_APIへのすべてのリクエストに同じLocaleを含める
+5. WHEN プレイヤーが結果画面で「もう一度」を選ぶ, THE Game_UI SHALL 同じPlay_Sessionの同じLocaleでテーマ入力画面を表示する
+
+### Requirement 10: 英語表示のレイアウトの維持
+
+**User Story:** As a プレイヤー, I want 英語でもレイアウトが崩れない, so that 快適に遊べる
+
+#### Acceptance Criteria
+
+1. WHILE Localeが `en` である, THE Game_UI SHALL 幅360px以上のビューポートで、Language_Switcher、ボタン、HPエリア、コマンド領域、Skill_Popupの文言が各コンテナからはみ出さずに表示される
+2. WHILE Localeが `en` である, THE Skill_Popup SHALL 既存の配置規則（机の中央、余白8px）に従って表示される
+3. IF Message_Catalogに現在のLocaleのキーが存在しない, THEN THE Localizer SHALL `ja` の文言を表示し、キー名をコンソールに警告として記録する
 
 ### Requirement 11: 品質保証と既存動作の維持
 

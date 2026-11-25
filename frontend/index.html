@@ -16,16 +16,20 @@
 </head>
 
 <body>
-  <!-- 言語切り替え（全画面で操作可能。.app の外に置く） -->
-  <div id="lang-switcher" class="lang-switcher" role="group" aria-label="言語の切り替え" data-i18n-attr="aria-label:aria.languageSwitcher">
-    <button type="button" class="lang-btn" data-lang="ja" lang="ja" aria-pressed="true" data-i18n="lang.ja">日本語</button>
-    <button type="button" class="lang-btn" data-lang="en" lang="en" aria-pressed="false" data-i18n="lang.en">English</button>
-  </div>
-
   <main class="app">
     <!-- S-01 タイトル -->
     <section id="screen-title" class="screen active">
-      <h1 class="title"><span data-i18n="title.headingMain" style="color:inherit;text-shadow:none;margin-left:0">バトエン</span><span data-i18n="title.headingAccent">復活</span></h1>
+      <!-- 言語切り替え（タイトル画面のみ。それ以外の画面とローディング中は app.js が hidden にする） -->
+      <div id="lang-switcher" class="lang-switcher" role="group" aria-label="言語の切り替え"
+        data-i18n-attr="aria-label:aria.languageSwitcher">
+        <button type="button" class="lang-btn" data-lang="ja" lang="ja" aria-pressed="true"
+          data-i18n="lang.ja">日本語</button>
+        <button type="button" class="lang-btn" data-lang="en" lang="en" aria-pressed="false"
+          data-i18n="lang.en">English</button>
+      </div>
+      <h1 class="title"><span data-i18n="title.headingMain"
+          style="color:inherit;text-shadow:none;margin-left:0">バトエン</span><span
+          data-i18n="title.headingAccent">復活</span></h1>
       <p class="lead" data-i18n="title.lead">テーマを入れると、AIがえんぴつとキャラクターを作ります。</p>
       <button class="btn primary" data-go="screen-theme" data-i18n="title.start">はじめる</button>
     </section>
@@ -34,7 +38,8 @@
     <section id="screen-theme" class="screen">
       <h2 data-i18n="theme.heading">テーマを入力</h2>
       <p class="hint" data-i18n="theme.hint">例：校長先生 ／ 炎を操る猫 ／ AWSアーキテクト</p>
-      <input id="theme-input" class="text-input" type="text" maxlength="40" placeholder="テーマを入力" aria-label="テーマ" data-i18n-attr="placeholder:theme.placeholder,aria-label:aria.themeInput" />
+      <input id="theme-input" class="text-input" type="text" maxlength="40" placeholder="テーマを入力" aria-label="テーマ"
+        data-i18n-attr="placeholder:theme.placeholder,aria-label:aria.themeInput" />
       <button id="generate-btn" class="btn primary" data-i18n="theme.generate">生成する</button>
       <button class="btn ghost" data-go="screen-title" data-i18n="theme.back">もどる</button>
     </section>
@@ -62,7 +67,8 @@
       <h2 id="pencil-name">―</h2>
 
       <!-- 改造回数インジケーター（鉛筆の長さ表現） -->
-      <div class="pencil-length-wrap" id="pencil-length-wrap" role="group" aria-label="鉛筆の長さ" data-i18n-attr="aria-label:aria.pencilLength">
+      <div class="pencil-length-wrap" id="pencil-length-wrap" role="group" aria-label="鉛筆の長さ"
+        data-i18n-attr="aria-label:aria.pencilLength">
         <span class="pencil-length-label" data-i18n="confirm.pencilLength.label">鉛筆の長さ</span>
         <div class="pencil-length-bar">
           <div class="pencil-length-fill" id="pencil-length-fill"></div>
@@ -76,7 +82,8 @@
 
       <!-- 改造UI -->
       <div class="revise">
-        <input id="revise-input" class="text-input" type="text" maxlength="200" placeholder="例：もっと強そうにして" aria-label="改造の指示" data-i18n-attr="placeholder:confirm.revise.placeholder,aria-label:aria.reviseInput" />
+        <input id="revise-input" class="text-input" type="text" maxlength="200" placeholder="例：もっと強そうにして"
+          aria-label="改造の指示" data-i18n-attr="placeholder:confirm.revise.placeholder,aria-label:aria.reviseInput" />
         <button id="revise-btn" class="btn" data-i18n="confirm.revise.button">改造する</button>
       </div>
 
@@ -160,14 +167,17 @@
       <ul id="battle-log" class="log" aria-label="対戦ログ" data-i18n-attr="aria-label:aria.battleLog"></ul>
 
       <!-- コマンドボタン群 -->
-      <div class="command-area" id="command-area" role="group" aria-label="コマンド" data-i18n-attr="aria-label:aria.commands">
+      <div class="command-area" id="command-area" role="group" aria-label="コマンド"
+        data-i18n-attr="aria-label:aria.commands">
         <button id="roll-btn" class="btn primary big cmd-roll" data-i18n="battle.cmd.roll">🎲 鉛筆を転がす</button>
         <div class="sub-commands">
           <button id="item-heal-btn" class="btn cmd-item" data-item="heal_potion">
-            <span data-i18n="battle.cmd.healPotion">💊 回復薬</span> <span class="item-count" id="item-heal-count">×2</span>
+            <span data-i18n="battle.cmd.healPotion">💊 回復薬</span> <span class="item-count"
+              id="item-heal-count">×2</span>
           </button>
           <button id="item-power-btn" class="btn cmd-item" data-item="power_stone">
-            <span data-i18n="battle.cmd.powerStone">💎 パワーストーン</span> <span class="item-count" id="item-power-count">×1</span>
+            <span data-i18n="battle.cmd.powerStone">💎 パワーストーン</span> <span class="item-count"
+              id="item-power-count">×1</span>
           </button>
           <button id="swap-btn" class="btn cmd-item" data-command="swap_pencil">
             <span data-i18n="battle.cmd.swap">🔁 鉛筆を交換</span> <span class="item-count" id="swap-count">×1</span>
@@ -186,6 +196,7 @@
       <h2 id="result-text">―</h2>
       <p class="hint" id="result-detail"></p>
       <button id="again-btn" class="btn primary" data-i18n="result.again">もう一度</button>
+      <button id="to-title-btn" class="btn ghost" data-go="screen-title" data-i18n="result.toTitle">タイトルへ</button>
     </section>
 
     <div id="loading" class="loading" hidden>
@@ -199,6 +210,7 @@
 
   <script src="i18n.js"></script>
   <script src="battle-plan.js"></script>
+  <script src="session.js"></script>
   <script type="module" src="app.js"></script>
 </body>
 

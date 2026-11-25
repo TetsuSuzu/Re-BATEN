@@ -94,6 +94,7 @@
       "result.draw": "引き分け",
       "result.detail": "あなた HP {playerHp} ／ CPU HP {cpuHp}（{turns}ターン）",
       "result.again": "もう一度",
+      "result.toTitle": "タイトルへ",
 
       // ---- ローディング・トースト・エラー ----
       "loading.message": "鉛筆を削っています…",
@@ -199,6 +200,7 @@
       "result.draw": "Draw",
       "result.detail": "You: HP {playerHp} / CPU: HP {cpuHp} ({turns} turns)",
       "result.again": "Play again",
+      "result.toTitle": "Back to title",
 
       // ---- ローディング・トースト・エラー ----
       "loading.message": "Sharpening the pencil…",
@@ -302,8 +304,15 @@
     return t(locale, key, params);
   }
 
+  /** Language_Switcher を表示するか。タイトル画面かつ Loading_Overlay 非表示のときだけ true。 */
+  function isSwitcherVisible(state) {
+    const { activeScreen, loading } = state || {};
+    return activeScreen === "screen-title" && loading === false;
+  }
+
   const api = {
     LOCALES,
+    isSwitcherVisible,
     CATALOG,
     normalizeLocale,
     resolveInitialLocale,

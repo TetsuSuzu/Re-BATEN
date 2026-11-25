@@ -1,4 +1,4 @@
-﻿"""バグ条件の探索テスト: テーマがキャラクターの名前・説明・画像・改造に反映されない。
+"""バグ条件の探索テスト: テーマがキャラクターの名前・説明・画像・改造に反映されない。
 
 **Property 1: Bug Condition**
 **Validates: Requirements 1.1, 1.2, 1.3, 1.4, 2.1, 2.2, 2.3, 2.4, 2.5, 2.6**
@@ -118,8 +118,8 @@ def test_build_prompt_accepts_theme_and_keeps_style(theme):
     """build_prompt(pencil, theme=...) がテーマを含み、冒頭とスタイル指定を保つ（2.2, 2.6）。"""
     prompt = image.build_prompt(DEFAULT_PENCIL, theme=theme)
     assert theme in prompt
-    assert prompt.startswith("Illustration of a character for a 1990s Japanese battle pencil toy")
-    assert "colorful, cute, anime style, centered, plain background" in prompt
+    assert prompt.startswith(image.PROMPT_HEAD)
+    assert image.PROMPT_STYLE in prompt
 
 
 @settings(max_examples=15, deadline=None)

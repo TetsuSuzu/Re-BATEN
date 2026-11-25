@@ -17,7 +17,21 @@ logger = logging.getLogger(__name__)
 IMAGE_MODEL_ID = os.environ.get("IMAGE_MODEL_ID", "stability.stable-image-core-v1:1")
 IMAGE_REGION = os.environ.get("IMAGE_BEDROCK_REGION", "us-west-2")
 
-NEGATIVE_PROMPT = "text, letters, watermark, signature, blurry, low quality"
+NEGATIVE_PROMPT = (
+    "text, letters, watermark, signature, blurry, low quality, "
+    "modern 3D render, photorealistic, realistic photo"
+)
+
+# 90年代のバトル鉛筆（バトエン）らしさを出すため、トイとしての見た目と画風を明示する。
+PROMPT_HEAD = (
+    'Product illustration of a 1990s Japanese "Battle Pencil" (Batoen) toy: '
+    "a hexagonal pencil topped with a small collectible character figure, "
+    "retro 1990s Japanese stationery toy. The character: "
+)
+PROMPT_STYLE = (
+    "retro 1990s Japanese toy and sticker illustration style, flat vivid colors, "
+    "bold outlines, cel shading, hexagonal pencil, centered, plain background"
+)
 
 # body(dict) を受け取り、レスポンス body(dict) を返す。テストで差し替えられる。
 InvokeImageFn = Callable[[dict], dict]
@@ -31,10 +45,10 @@ def build_prompt(pencil: Pencil, theme: str | None = None) -> str:
     # Stable Image Core は英語プロンプトが得意だが、まずは日本語の説明文をそのまま使う。
     theme_part = f"Theme: {theme}. " if theme else ""
     return (
-        f"Illustration of a character for a 1990s Japanese battle pencil toy: "
+        f"{PROMPT_HEAD}"
         f"{pencil.character.name}. {pencil.character.description}. "
         f"{theme_part}"
-        f"colorful, cute, anime style, centered, plain background"
+        f"{PROMPT_STYLE}"
     )
 
 

@@ -4,25 +4,28 @@
 
 本機能は、Re-BATEN のゲーム画面（タイトル〜結果）を日本語（`ja`）と英語（`en`）の両方で表示できるようにする。フロントエンドには言語を切り替える `Localizer` モジュールと、両言語の文言を保持する `Message_Catalog` を追加する。バックエンドには、リクエストの `locale` に応じて対戦ログ・APIメッセージ・CPU鉛筆・AI生成指示を切り替える仕組みを追加する。
 
-設計の基本方針は次の3点である。
+設計の基本方針は次の4点である。
 
 1. **既存の日本語動作を変えない**：`ja` のときは、英語化導入前と同一の文言・同一のログ・同一の判定結果を返す（要件11）。
 2. **表示とロジックを分離する**：技種別やCPU行動の判定はコードに埋め込まれた日本語文字列（例：ログの `"強化"` という部分一致）に依存させず、`type` などの構造化フィールドに依存させる（要件6）。
-3. **純粋関数として切り出す**：Locale決定、Message_Catalogの検証、動的文言の組み立てはDOMやネットワークに依存しない関数として実装し、単体テストおよびプロパティベーステストの対象にする（要件11.5）。
+3. **純粋関数として切り出す**：Locale決定、Message_Catalogの検証、動的文言の組み立て、Language_Switcherの表示判定、Play_Sessionの状態の初期化はDOMやネットワークに依存しない関数として実装し、単体テストおよびプロパティベーステストの対象にする（要件11.5）。
+4. **言語はタイトル画面でだけ選ぶ**：Language_SwitcherはTitle_Screenの中にだけ置き、他のScreenとLoading_Overlay表示中には表示しない（要件1.2〜1.4）。Localeが変わるのはTitle_Screen表示中だけなので、1つのPlay_Sessionの間Localeは固定される（要件1.8、9.4）。そのため、対戦中や演出中のLocale切り替え、動的文言の再描画（旧 `refreshDynamic`）は設計から除く。動的文言は描画時に現在のLocaleでCatalogを参照するだけでよい（要件4.6）。Title_Screenが表示されるたびに、前のPlay_Sessionの生成済みデータを破棄する（要件9.1）。
 
 ## Architecture
 
 ```mermaid
 flowchart TB
     subgraph Frontend
-        LS[Language_Switcher UI]
+        LS[Language_Switcher UI タイトル画面内のみ]
         LOC[Localizer]
+        SES[session.js Play_Session状態の初期化]
         CAT[Message_Catalog ja/en]
         APP[app.js 画面制御・対戦演出]
         BP[battle-plan.js 演出計画]
         LS --> LOC
         LOC --> CAT
         LOC --> APP
+        APP -- "Title_Screen表示時" --> SES
         APP --> BP
     end
 
@@ -55,7 +58,8 @@ flowchart TB
 - **AI生成**：`ai.py` のシステムプロンプトをLocaleごとに用意する（`SYSTEM_PROMPT_EN` / `REVISE_PROMPT_EN` は実装済み）。プロンプトの指示だけでは英語出力を保証できないため、`en` のときは応答を `normalize_pencil` に通した後、`English_Output_Validator` で5種類のDisplay_Text_FieldsにJapanese_Scriptが含まれないことを検証する（要件8.3〜8.5）。検証失敗は、JSON解析失敗と同じ再試行の対象とし、合計2回の呼び出しまでに制限する（要件8.6）。再試行後も失敗したときは、生成では `en` 版の `Preset_Pencil`、改造では改造前の鉛筆を返す（要件8.7、8.8）。
 - **検証は正規化後の値に対して行う**：検証対象は、画面に実際に表示される値（`normalize_pencil` が文字数制限と代替値の補完を終えた `Pencil`）とする。これにより、AIの応答で欠けた値が英語の代替値で補われた結果も、同じ検証を通る（要件8.9）。`type` と `power` は文言ではないため検証しない（要件8.13）。
 - **Localeによる分岐は `en` に限定する**：`ja` ではEnglish_Output_Validatorを適用せず、`normalize_pencil` の代替値も従来の日本語のままにする（要件8.10、11.1）。スキーマ検証（面の数、技種別、威力、文字数制限）はLocaleによらず同一である（要件8.12）。
-- **フロントエンドの状態保持**：Requirement 9により、Locale切り替え時にGenerated_Content（生成済みの鉛筆・対戦状態）を再取得・再送信しない。これはフロントエンドのみで完結する要件であり、`Localizer` は静的・動的UI文言のみを再描画し、`pencil` / `battle` オブジェクトの内容は変更しない。
+- **Play_Sessionとプレイ状態の扱い**：Generated_Contentは翻訳しない（要件9.2）。言語を変えられるのはTitle_Screenだけであり、Title_Screenが表示されるたびに生成済みの鉛筆、改造回数、改造前後の差分、イラスト、対戦状態、結果を破棄する（要件9.1）。これにより、前のPlay_Sessionの別言語の鉛筆が新しいPlay_Sessionに混ざらない。破棄する状態の初期化は、DOMに依存しない純粋関数 `Session.resetPlayState(state)` として切り出す。
+- **結果画面からタイトルへ戻る経路**：現状、タイトルへ戻る経路はテーマ入力画面の「もどる」だけで、結果画面の「もう一度」は `screen-theme` へ直接遷移する。言語を変えるには結果画面からTitle_Screenへ戻れる必要があるため、結果画面に「タイトルへ」ボタン（`data-go="screen-title"`）を追加する（要件1.7）。「もう一度」は従来どおり同じPlay_Sessionのままテーマ入力画面へ遷移し、Localeも維持する（要件9.5）。
 
 ## Components and Interfaces
 
@@ -72,7 +76,11 @@ I18n.normalizeLocale(value) -> "ja" | "en"           // 不正値は null、"ja"
 I18n.validateCatalog(catalog) -> { ok: boolean, missingKeys: [...], placeholderMismatches: [...] }
 I18n.t(locale, key, params) -> string                // キー欠損時は ja にフォールバックし console.warn
 I18n.format(locale, key, params) -> string           // 数値プレースホルダーの差し込み（{n} 形式）
+I18n.isSwitcherVisible({ activeScreen, loading }) -> boolean
+                                                     // activeScreen === "screen-title" かつ loading === false のときだけ true
 ```
+
+- `isSwitcherVisible` は要件1.2〜1.4の表示規則をDOMなしで表現する。`app.js` は画面遷移とLoading_Overlayの表示・非表示のたびにこの関数を呼び、`#lang-switcher` の `hidden` 属性を更新する。
 
 - `resolveInitialLocale` は要件2.1〜2.4のロジックを、`localStorage` や `navigator` に直接触れずに（呼び出し側が値を渡す形で）実装する。これによりDOMなしで単体テスト・プロパティテストが可能になる（要件11.5）。
 - `validateCatalog` は要件3.5・11.3（キー集合の一致、プレースホルダー名の一致）を検証する。
@@ -86,18 +94,31 @@ const Localizer = {
   init(),                      // 起動時に resolveInitialLocale を呼び、適用する
   setLocale(locale),           // Stored_Locale 保存 + apply()
   apply(),                     // 現在の Locale で静的UI(data-i18n属性)・<html lang>・<title> を更新
-  refreshDynamic(),            // 現在表示中の動的文言（バッジ・残り改造回数・バナー・結果等）を再描画
 };
 ```
 
-- 静的文言は `index.html` の要素に `data-i18n="<key>"`（テキスト）、`data-i18n-attr="placeholder:<key>,aria-label:<key>"` のような属性を付け、`apply()` が一括で書き換える。これにより新しい文言を追加する際にJSを変更しなくて済む。
+- 静的文言は `index.html` の要素に `data-i18n="<key>"`（テキスト）、`data-i18n-attr="placeholder:<key>,aria-label:<key>"` のような属性を付け、`apply()` が一括で書き換える。`apply()` は起動時と、Title_Screenでの切り替え時に呼ばれる。他のScreenの静的文言も同じ `apply()` が更新するため、Title_Screenから先へ進んだ時点で選択済みのLocaleの文言になっている（要件1.8）。
 - `localStorage` の読み書きは `try/catch` で囲み、失敗時はメモリ上の変数 `Localizer.current` のみで動作を継続する（要件2.6）。
-- 対戦演出中（`busy === true` またはEffect再生中）にLocaleが変わった場合、`refreshDynamic()` は実行中の `Skill_Popup` ・フロート要素には触れず、次に生成される要素から新しいLocaleの文言を使う（要件10.2）。これは既存の演出が `effectLayer()` に生成した要素への参照を保持し、次回描画時に新しい `Localizer.current` を読むだけという実装（新規に生成される文言はすべて描画時に `I18n.t` を呼ぶ遅延評価）で自然に満たされる。
+- Localeを変えられるのはTitle_Screenだけなので、対戦中・演出中・Loading_Overlay表示中にLocaleが変わることはない。動的文言（技種別バッジ、残り改造回数、改造差分、ターンバナー、Skill_Popup、結果文言）は、描画のたびに現在のPlay_SessionのLocaleで `I18n.t` を呼んで組み立てる（要件4.6）。表示済みの要素を後から書き換える再描画処理（旧 `refreshDynamic`）は設けない。
+- Battle_APIを呼ぶ共通関数 `api()` は、`Localizer.current` を `locale` クエリパラメータとして常に付ける。Play_Sessionの間 `Localizer.current` は変わらないため、すべてのリクエストが同じLocaleを含む（要件5.1、9.4）。
 
-### Frontend: `Language_Switcher`（`index.html` + `app.js`）
+### Frontend: `session.js`（新規ファイル、DOM非依存）
 
-- `<main class="app">` の外側、各 `Screen` 外に固定配置するヘッダー要素として追加し、全Screenで操作可能にする（要件1.2、10.1）。
-- 選択中Localeをボタンの `aria-pressed` / `.active` クラスで視覚的に示す（要件1.5）。
+```js
+Session.initialPlayState()             // pencil=null, 改造回数=初期値, diff=null, image=null, battle=null, result=null
+Session.resetPlayState(state) -> state // Play_Sessionで蓄積される項目を初期値へ戻した新しい状態を返す。locale は変更しない
+```
+
+- `app.js` の `show(id)` は、`id === "screen-title"` のとき `Session.resetPlayState` の結果で `pencil`、改造回数、改造前後の差分、イラスト、`battle`、結果を置き換え、対戦・結果画面のDOMも空に戻す（要件9.1）。生成済みの鉛筆は翻訳せず破棄するだけである（要件9.2）。
+- `data-go="screen-title"` を持つボタン（テーマ入力画面の「もどる」、結果画面に追加する「タイトルへ」）はいずれも `show("screen-title")` を通るため、同じ破棄処理が走る。
+- 「もう一度」（`#again-btn`）は `screen-theme` へ遷移し、`show("screen-title")` を通らない。そのためLocaleとPlay_Sessionは維持される（要件9.5）。実装時に `app.js` の実際の状態変数名を確認し、`resetPlayState` の対象に漏れがないようにする。
+
+### Frontend: `Language_Switcher`（`index.html` + `app.js` + `styles.css`）
+
+- `#lang-switcher` を `#screen-title` の内側に移す。`.app` の外に置いていた現状のコメント（「全画面で操作可能」）と、`styles.css` の `.lang-switcher` の全画面前提の固定配置は、タイトル画面の中に収まる配置へ書き換える（要件1.2）。
+- 画面遷移（`show(id)`）とLoading_Overlayの表示・非表示のたびに `I18n.isSwitcherVisible({ activeScreen, loading })` を評価し、`#lang-switcher` の `hidden` 属性を更新する。Title_Screen以外のScreenとLoading_Overlay表示中は、非表示かつ操作不能になる（要件1.3、1.4）。
+- 選択中Localeをボタンの `aria-pressed` / `.active` クラスで視覚的に示す（要件1.6）。
+- 幅360px以上のビューポートで、Language_Switcherが `#screen-title` の幅からはみ出さないようにする（要件10.1）。
 
 ### Frontend: `battle-plan.js` の変更
 
@@ -284,11 +305,11 @@ def normalize_pencil(raw: dict, locale: Locale = "ja") -> Pencil: ...
 
 *A property is a characteristic or behavior that should hold true across all valid executions of a system-essentially, a formal statement about what the system should do. Properties serve as the bridge between human-readable specifications and machine-verifiable correctness guarantees.*
 
-### Property 1: Locale切り替えはゲーム状態を変更しない
+### Property 1: Language_Switcherの表示はTitle_Screenかつ非ローディングのときだけ
 
-*For any* アプリ状態（テーマ入力文字列、改造指示文字列、プレイヤーHP、CPU HP、ターン番号、Battle_Log、現在のScreen、生成済みPencilオブジェクトの内容）と*any* Localeへの切り替え操作に対し、切り替え後もこれらの値は切り替え前と完全に一致する。
+*For any* Screen（`screen-title`、`screen-theme`、確認・改造、対戦、結果の各ID）と *any* のLoading_Overlayの表示状態（真偽）に対し、`I18n.isSwitcherVisible({ activeScreen, loading })` は、`activeScreen` が `screen-title` で、かつ `loading` が偽のときに限り真を返す。
 
-**Validates: Requirements 1.4, 9.1**
+**Validates: Requirements 1.2, 1.3, 1.4**
 
 ### Property 2: 初期Locale決定ロジックの網羅性
 
@@ -316,9 +337,9 @@ def normalize_pencil(raw: dict, locale: Locale = "ja") -> Pencil: ...
 
 ### Property 6: 動的文言はLocaleのCatalogに従う
 
-*For any* 動的文言を組み立てる関数（技種別ラベル、残り改造回数の文言、改造差分の文言、Skill_Popupの効果文、ターンバナー、ブーストラベル、結果文言・結果詳細）への入力（技種別・数値・結果種別など）と *any* Locale に対し、出力文字列はそのLocaleのMessage_Catalogに対応するキーのテンプレートへ同じパラメータを差し込んだ結果と一致する。
+*For any* 動的文言を組み立てる関数（技種別ラベル、残り改造回数の文言、改造差分の文言、Skill_Popupの効果文、ターンバナー、ブーストラベル、結果文言・結果詳細）への入力（技種別・数値・結果種別など）と、描画時点のPlay_SessionのLocale（`ja` または `en`）に対し、出力文字列はそのLocaleのMessage_Catalogに対応するキーのテンプレートへ同じパラメータを差し込んだ結果と一致する。
 
-**Validates: Requirements 4.1, 4.2, 4.3, 4.4**
+**Validates: Requirements 4.1, 4.2, 4.3, 4.4, 4.6**
 
 ### Property 7: テンプレートのプレースホルダー差し込み
 
@@ -390,7 +411,7 @@ def normalize_pencil(raw: dict, locale: Locale = "ja") -> Pencil: ...
 
 *For any* Locale（`ja`/`en`）と *any* Message_Catalogに存在しないキーに対し、`I18n.t` はCatalogの `ja` 側に該当キーが存在すればその文言を返し、コンソールに警告を1回記録する。
 
-**Validates: Requirements 10.5**
+**Validates: Requirements 10.3**
 
 ### Property 19: Battle_Engineの決定性
 
@@ -440,10 +461,22 @@ def normalize_pencil(raw: dict, locale: Locale = "ja") -> Pencil: ...
 
 **Validates: Requirements 8.12**
 
+### Property 27: Title_Screen表示でPlay_Sessionの状態が破棄される
+
+*For any* Play_Sessionの状態（生成済みの鉛筆、改造回数、改造前後の差分、イラスト、対戦状態、結果の任意の値）と *any* Locale に対し、`Session.resetPlayState(state)` が返す状態は `Session.initialPlayState()` の値と一致し、Locale（および保存済みのStored_Locale）は変更されない。
+
+**Validates: Requirements 9.1, 9.2, 1.8**
+
+### Property 28: Play_Sessionの間、すべてのAPIリクエストに同じLocaleが含まれる
+
+*For any* Locale（`ja`/`en`）と *any* のBattle_API呼び出し列（生成、改造、対戦開始、roll、command、状態取得の任意の並び）に対し、Title_Screenを表示せずに実行した場合、生成されるすべてのリクエストURLの `locale` クエリパラメータは、Play_Session開始時に選択されたLocaleと一致する。
+
+**Validates: Requirements 5.1, 9.3, 9.4**
+
 ## Error Handling
 
 - **localStorage不可**：`Localizer` の `init()` / `setLocale()` 内の `localStorage.getItem` / `setItem` は `try/catch` で囲む。例外発生時はエラーをユーザーに表示せず、メモリ上の `Localizer.current` のみで動作を継続する（要件2.6）。
-- **Message_Catalogのキー欠損**：`I18n.t(locale, key)` でキーが存在しない場合、`ja` 側のキーにフォールバックする。`ja` 側にも存在しない場合は、キー名をそのまま文字列として返し、`console.warn` で警告する（要件10.5）。
+- **Message_Catalogのキー欠損**：`I18n.t(locale, key)` でキーが存在しない場合、`ja` 側のキーにフォールバックする。`ja` 側にも存在しない場合は、キー名をそのまま文字列として返し、`console.warn` で警告する（要件10.3）。
 - **Battle_APIのエラー応答（detailなし）**：`app.js` の `api()` がネットワークエラーまたは `detail` を含まないエラー応答を受けたとき、現在のLocaleに対応する `I18n.t(locale, "error.network", { status })` のような汎用メッセージとHTTPステータスコードを含むトーストを表示する（要件5.5）。
 - **不正な `locale` クエリパラメータ**：バックエンドの全エンドポイントは `i18n.normalize_locale(locale)` を通し、`"ja"` / `"en"` 以外（欠損・不正値含む）は `"ja"` として処理する（要件5.4）。これにより、クライアントの実装不備や旧バージョンのフロントエンドからのリクエストでもエラーにならず、既存の日本語動作にフォールバックする。
 - **AI生成・改造の失敗**：`ai.py` の `_ask_with_retry` は、`invoke` の例外、JSON解析の失敗、`normalize_pencil` のスキーマ違反、および `en` のときの `validate_english_output` の失敗（Display_Text_FieldsにJapanese_Scriptを含む）を、すべて同じ「試行の失敗」として扱う。1回再試行（合計2回の呼び出し）しても成功しなかった場合、生成では要求されたLocaleに対応する `presets.default_pencil_for(locale)`（`en` では英語版）を、改造では改造前の鉛筆を、変更せずに返す（要件8.5〜8.8）。呼び出し元のAPIは失敗をエラー応答にせず、通常の応答として返す。
@@ -451,7 +484,8 @@ def normalize_pencil(raw: dict, locale: Locale = "ja") -> Pencil: ...
 - **英語検証の限界**：English_Output_Validatorは、Japanese_Scriptを含まないことだけを確認する。中国語の簡体字など、CJK統合漢字の範囲に含まれる文字は拒否され、ローマ字表記の日本語や他の言語（フランス語など）は受理される。英語であることの完全な保証は、プロンプトの指示に依存する。この限界は要件8の検証方法の表のとおり、実機での目視確認で補う。
 - **`en` の改造で元の鉛筆に日本語が残る場合**：改造前の鉛筆が日本語（`ja` で生成）で、`en` で改造を要求した場合、モデルが変更しない面を日本語のまま返すと検証に失敗する。プロンプトの「Write all text values in English」により、全体を英語で書き直すことを期待する。再試行後も失敗した場合は改造前の鉛筆を返す（要件8.8）。
 - **Preset_Pencilデータの不整合防止**：`presets.py` の `_PENCILS_JA` / `_PENCILS_EN` は、起動時（モジュール読み込み時）に面数・技種別・威力の一致を検証するアサーションを持たせ、データ投入ミスを早期に検出する。本番コードパスでは例外を投げず、テストコードから直接データの整合性を検証する。
-- **演出再生中のLocale切り替え**：`Localizer.apply()` / `refreshDynamic()` は、既に生成済みのDOM要素（進行中の `Skill_Popup`、フロート表示）の `textContent` を書き換えない。新しいLocaleは、以降に `I18n.t` を呼ぶタイミング（次のPhase開始時）から反映される（要件10.2）。これはDOM要素への参照を保持せず、描画時点でCatalogを参照する実装にすることで自然に満たす。
+- **Title_Screen以外でのLocale切り替え**：Language_SwitcherはTitle_Screenの外とLoading_Overlay表示中には存在しない（`hidden`）ため、対戦中や演出中にLocaleが変わる経路はない。念のため `Localizer.setLocale` は、Language_Switcherのクリックハンドラからのみ呼ぶ。演出再生中のDOM要素を書き換える処理は不要で、Skill_Popupは従来の配置規則（机の中央、余白8px）のまま現在のLocaleの文言で生成される（要件10.2）。
+- **状態の破棄漏れ**：Title_Screenへ戻る経路が複数あっても（「もどる」「タイトルへ」）、すべて `show("screen-title")` を通る。破棄処理を `show()` に一本化し、個別のボタンのハンドラには持たせない（要件9.1）。
 
 ## Testing Strategy
 
@@ -473,7 +507,12 @@ def normalize_pencil(raw: dict, locale: Locale = "ja") -> Pencil: ...
 
 - `I18n.resolveInitialLocale`：代表的な `storedLocale` / `navigatorLanguages` の組み合わせでの具体例確認（プロパティテストと補完）。
 - `Localizer.apply()` のDOM反映：`data-i18n` 属性を持つ要素が実際に書き換わることのjsdomベースの確認（要件1.3、3.1、3.2、3.6の例示的検証）。
-- 演出再生中のLocale切り替えでDOM要素が維持されることの確認（要件10.2）。
+- Language_Switcherの配置（jsdom）：`#lang-switcher` が `#screen-title` の内側にあること、`show()` で各Screenへ遷移したとき、およびLoading_Overlayの表示中に `hidden` になることの確認（要件1.2〜1.4）。
+- 結果画面に `data-go="screen-title"` を持つ「タイトルへ」ボタンがあり、押すとTitle_Screenが表示されることの確認（要件1.7）。
+- Title_Screen表示時の破棄（jsdom）：鉛筆の生成後に「もどる」または「タイトルへ」でTitle_Screenへ戻ると、鉛筆、改造回数、差分、イラスト、対戦・結果の表示が初期状態になっていることの確認（要件9.1）。
+- 「もう一度」でテーマ入力画面へ進んだとき、Localeと `<html lang>` が変わらず、Language_Switcherが非表示のままであることの確認（要件9.5）。
+- Title_Screenでの切り替え後にテーマ入力画面へ進むと、静的文言が選択したLocaleになっていることの確認（要件1.5、1.8）。
+- 幅360pxのビューポート（Playwrightなどのブラウザ確認、自動化しない場合は目視）で、`en` のLanguage_Switcher、ボタン、HPエリア、コマンド領域、Skill_Popupがコンテナからはみ出さないこと、Skill_Popupが従来の配置規則（机の中央、余白8px）で表示されることの確認（要件10.1、10.2）。
 - `localStorage` 例外時のフォールバック動作（要件2.6）。
 - 既存の `pencil-mount-preservation.test.js` などの既存テストが、本機能導入後も変更なく通ることを確認する（回帰防止）。
 
@@ -486,7 +525,7 @@ def normalize_pencil(raw: dict, locale: Locale = "ja") -> Pencil: ...
 
 | Property | テストファイル（想定） | 言語 |
 |---|---|---|
-| 1 | `frontend/tests/i18n-state-preservation.test.js` | JS/fast-check |
+| 1 | `frontend/tests/i18n-switcher-visibility.test.js` | JS/fast-check |
 | 2 | `frontend/tests/i18n-initial-locale.test.js` | JS/fast-check |
 | 3 | `frontend/tests/i18n-initial-locale.test.js` | JS/fast-check |
 | 4, 5 | `frontend/tests/i18n-localizer-dom.test.js` | JS/fast-check |
@@ -501,6 +540,8 @@ def normalize_pencil(raw: dict, locale: Locale = "ja") -> Pencil: ...
 | 20, 21, 22 | `backend/tests/test_english_output_validator.py` | Python/hypothesis |
 | 23 | `backend/tests/test_ai_locale.py` | Python/hypothesis |
 | 24, 25, 26 | `backend/tests/test_pencil_locale.py` | Python/hypothesis |
+| 27 | `frontend/tests/session-reset.test.js` | JS/fast-check |
+| 28 | `frontend/tests/i18n-api-locale.test.js`（`fetch` をスタブして `api()` のURLを検査） | JS/fast-check |
 
 Property 20〜26 のジェネレーターは、次の方針で作る。英語として有効な文字列は、ASCII印字可能文字（U+0020〜U+007E）から生成する。Japanese_Scriptの文字は、4つの範囲（U+3040〜U+309F、U+30A0〜U+30FF、U+4E00〜U+9FFF、U+FF66〜U+FF9F）から生成する。Property 23 の応答列は、「英語として有効なJSON」「Japanese_Scriptを含むJSON」「解析不能な文字列」の3種類から2件を選び、スタブ `invoke` に順に返させる。実際のBedrockは呼び出さない。
 
