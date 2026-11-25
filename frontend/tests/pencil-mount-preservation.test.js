@@ -11,6 +11,7 @@ const ROOT = path.resolve(__dirname, "..");
 const APP_SOURCE = fs.readFileSync(path.join(ROOT, "app.js"), "utf8");
 const I18N_SOURCE = fs.readFileSync(path.join(ROOT, "i18n.js"), "utf8");
 const PLAN_SOURCE = fs.readFileSync(path.join(ROOT, "battle-plan.js"), "utf8");
+const SESSION_SOURCE = fs.readFileSync(path.join(ROOT, "session.js"), "utf8");
 const INDEX_HTML = fs.readFileSync(path.join(ROOT, "index.html"), "utf8");
 const BODY_HTML = INDEX_HTML.match(/<body[^>]*>([\s\S]*)<\/body>/i)[1].replace(/<script[\s\S]*?<\/script>/gi, "");
 
@@ -104,6 +105,7 @@ async function boot(fetchOpts) {
   // app.js が参照する window.I18n / window.BattlePlan（index.html では通常 script で先に読み込まれる）
   new Function(I18N_SOURCE)();
   new Function(PLAN_SOURCE)();
+  new Function(SESSION_SOURCE)();
   new Function(code)();
   return { player: globalThis.__renderers[0], cpu: globalThis.__renderers[1] };
 }

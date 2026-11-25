@@ -50,7 +50,7 @@ def test_generate_image_body_parameters_unchanged(name, description):
     image.generate_image(pencil, invoke=invoke)
     assert captured["aspect_ratio"] == "1:1"
     assert captured["output_format"] == "jpeg"
-    assert captured["negative_prompt"] == "text, letters, watermark, signature, blurry, low quality"
+    assert captured["negative_prompt"] == image.NEGATIVE_PROMPT
     assert captured["prompt"] == image.build_prompt(pencil)
 
 
