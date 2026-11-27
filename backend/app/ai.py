@@ -77,6 +77,9 @@ Revision rules:
 - When the instruction changes the character's look or setting, also update the character's name and description.
 - Unless the user's instruction changes the character's look or setting, keep the character faithful to the theme.
 - Write every text value in English only: the pencil "name", the character "name" and "description", every move "name", and every effect "text". Do not use Japanese characters (hiragana, katakana, kanji) in any of them, even for faces you leave unchanged or when the instruction is in Japanese. Keep the type keywords (attack / heal / miss / boost) as they are.
+- Always change at least one face to reflect the instruction. Even when the instruction is about the character's look (for example "make it look stronger"), also change the moves to match it.
+- Keep the output short: each move name at most 20 characters, each effect text at most 60 characters, the character description at most 120 characters.
+- Output the JSON on a single line without indentation or code fences.
 """
 
 SYSTEM_PROMPT_BY_LOCALE = {"ja": SYSTEM_PROMPT, "en": SYSTEM_PROMPT_EN}
@@ -117,7 +120,9 @@ def revise_pencil(
         if theme:
             prompt = f"テーマ：{theme}\n{prompt}"
     else:
-        prompt = f"Current Batoen:\n{current}\n\nInstruction: {instruction}"
+        # 入力トークンを減らすため、英語では空白なしの JSON を渡す
+        compact = json.dumps(pencil.model_dump(), ensure_ascii=False, separators=(",", ":"))
+        prompt = f"Current Batoen:\n{compact}\n\nInstruction: {instruction}"
         if theme:
             prompt = f"Theme: {theme}\n{prompt}"
     return _ask_with_retry(
@@ -185,9 +190,12 @@ def bedrock_invoke(system: str, prompt: str) -> str:
         system=[{"text": system}],
         messages=[{"role": "user", "content": [{"text": prompt}]}],
         # temperature は、このモデルでは非推奨のため指定しない
-        inferenceConfig={"maxTokens": 1200},
+        inferenceConfig={"maxTokens": 3000},
     )
     # モデルによっては推論ブロックが先頭に来るため、text ブロックだけを集める
+    if response.get("stopReason") == "max_tokens":
+        # 推論ブロックで上限を使い切ると JSON が欠けるため、原因を追えるよう記録する
+        logger.warning("応答が maxTokens で打ち切られました")
     blocks = response["output"]["message"]["content"]
     return "".join(block["text"] for block in blocks if "text" in block)
 
