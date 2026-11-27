@@ -236,7 +236,7 @@ All use JSON. Errors are returned in the FastAPI format (`{"detail": "..."}`).
 
 - Uses `converse` of `bedrock-runtime`.
 - The system prompt goes in `system`, and the user input (the theme, or "current Batoen JSON + instruction") goes in `messages`.
-- `inferenceConfig` is only `maxTokens: 1200`. `temperature` is not specified (deprecated for this model).
+- `inferenceConfig` is only `maxTokens: 3000`. `temperature` is not specified (deprecated for this model).
 - For the response, only the `text` blocks of `output.message.content` are concatenated (to exclude reasoning blocks).
 
 ### 8.2 Extracting and Validating the Output
@@ -445,7 +445,7 @@ The app uses generative AI in only two places: (1) generating and modifying the 
 | Environment variables to set | `BEDROCK_MODEL_ID` (default is the value at left) | `IMAGE_MODEL_ID` (default is the value at left), `IMAGE_BEDROCK_REGION` (default `us-west-2`) |
 | Region | ap-northeast-1 (Tokyo) | us-west-2 (Oregon) |
 | Calling API | `converse` of `bedrock-runtime` | `invoke_model` of `bedrock-runtime` |
-| Main parameters | `maxTokens` = 1200. `temperature` is not specified (deprecated for this model) | `aspect_ratio` = `1:1`, `output_format` = `jpeg`, with `negative_prompt` |
+| Main parameters | `maxTokens` = 3000. `temperature` is not specified (deprecated for this model) | `aspect_ratio` = `1:1`, `output_format` = `jpeg`, with `negative_prompt` |
 | Input | The theme (1 to 40 characters), or "current Batoen JSON + instruction (1 to 200 characters)" | An English prompt built from the character name and description |
 | Output | JSON (Batoen definition). Extracts from `{` to `}` and validates | JPEG (Base64). Returned as a data URL (not stored) |
 | On failure | Retry only once. If it fails twice, generation returns `DEFAULT_PENCIL` and modification returns the original pencil | No retry, returns 502 |
@@ -496,6 +496,8 @@ Rules for modification:
 
 The user input is `Current Batoen: <JSON>` and `Instruction: <input>` (Japanese: `現在のバトエン：<JSON>` and `指示：<入力>`).
 
+The English modification prompt (`REVISE_PROMPT_EN`) also requires at least one face to change, even for instructions about the character's look (for example "make it look stronger"). It also asks for short text (move name up to 20 characters, effect text up to 60, character description up to 120) and single-line JSON without indentation or code fences. For English, the current Batoen is sent as JSON without whitespace to reduce tokens.
+
 Image (`image.build_prompt` and `NEGATIVE_PROMPT`):
 
 ```text
@@ -516,7 +518,7 @@ def bedrock_invoke(system: str, prompt: str) -> str:
         system=[{"text": system}],
         messages=[{"role": "user", "content": [{"text": prompt}]}],
         # temperature is not specified because it is deprecated for this model
-        inferenceConfig={"maxTokens": 1200},
+        inferenceConfig={"maxTokens": 3000},
     )
     # Depending on the model, a reasoning block may come first, so collect only text blocks
     blocks = response["output"]["message"]["content"]

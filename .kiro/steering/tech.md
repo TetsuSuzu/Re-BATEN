@@ -45,7 +45,7 @@ cd backend && pip install uvicorn && uvicorn app.main:app --reload
 
 ## Bedrock 呼び出しの決まりごと
 
-- テキストは `bedrock-runtime` の `converse` を使う。`inferenceConfig` は `maxTokens: 1200` のみ。`temperature` はこのモデルでは非推奨なので指定しない。
+- テキストは `bedrock-runtime` の `converse` を使う。`inferenceConfig` は `maxTokens: 3000` のみ。`temperature` はこのモデルでは非推奨なので指定しない。
 - 応答は `output.message.content` の `text` ブロックだけを連結する（推論ブロックを除外）。
 - 応答から最初の `{` から最後の `}` までを JSON として取り出し、`normalize_pencil` で検証・補正する。失敗時のリトライは 1 回だけ。
 - 画像は us-west-2 の別クライアントで `invoke_model` を呼ぶ。`aspect_ratio: 1:1`、`output_format: jpeg`、`negative_prompt` 付き。リトライはしない（課金とエラー表示を明確にするため）。
