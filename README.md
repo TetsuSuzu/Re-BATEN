@@ -19,7 +19,7 @@ Resurrection (reviving a childhood game)
 
 ## Demo
 
-- Live app: <!-- TODO: URL (must stay free to use until the judging period ends) -->
+- Live app: https://main.d34mg3yliypua2.amplifyapp.com/
 - Demo video (under 3 minutes, YouTube): <!-- TODO -->
 - Test account: not needed (there is no login)
 
@@ -150,4 +150,4 @@ Re-BATEN/
 
 ## License
 
-<!-- TODO: Choose MIT or Apache-2.0 and add the LICENSE file. -->
+MIT License. See [LICENSE](LICENSE).
