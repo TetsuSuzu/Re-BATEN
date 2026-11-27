@@ -1,0 +1,14 @@
+{
+  "version": "v1",
+  "hooks": [
+    {
+      "name": "ソース変更に合わせて docs を更新",
+      "trigger": "Stop",
+      "description": "エージェントの作業終了時に、backend/ と frontend/ のソース変更を確認し、docs/ の設計書を実装と一致させる",
+      "action": {
+        "type": "agent",
+        "prompt": "【docs 同期チェック】今回の作業で backend/app/、frontend/（index.html, app.js, battle-plan.js, session.js, i18n.js, styles.css）、.github/workflows/ のソースコードを変更した場合のみ、次を行ってください。変更がなければ何もせず、この指示には触れずに終了してください。\n\n1. `git diff` と `git status` で今回のソース変更を特定する。\n2. 変更内容に応じて、docs/basic-design.md、docs/detailed-design.md、docs/architecture.drawio、README.md のうち影響する箇所を、実装に一致するよう更新する。対応関係: ゲームルール・定数（pencil.py / schemas.py / ai.py のプロンプト）は basic-design.md 6 章と detailed-design.md 3 章。API の入出力（main.py / schemas.py / app.js の呼び出し側）は detailed-design.md 6 章。画面・UI の変更は設計書の画面関連の章。インフラ・デプロイ・環境変数の変更は構成図と関連章。\n3. 実装が設計書と意図的に異なる点は、detailed-design.md の「11. Known Issues and Differences from the Basic Design」に記録する。\n4. 設計書は英語で書き、日本語の原文は引用符で併記する既存の書式に合わせる。\n5. 変更はソースに書かれた事実に限り、推測や未実装の機能を書かない。docs/input-prompt.md は企画時の記録なので編集しない。\n6. 最後に、更新したファイルと内容を 1〜3 行で報告する。docs の更新が不要だった場合は「docs 更新不要」とだけ報告する。"
+      }
+    }
+  ]
+}

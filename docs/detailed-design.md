@@ -25,12 +25,18 @@ Re-BATEN/
 │  │  ├─ engine.py      Battle engine (face effects, simultaneous application, win/lose judgment). No external dependencies
 │  │  ├─ store.py       State storage. DynamoDB (when BATTOEN_TABLE is set) / memory (when not set)
 │  │  ├─ presets.py     Built-in Batoen (default Batoen, 3 CPU pencils)
-│  │  └─ schemas.py     Data types (Face / Character / Pencil / BattleState) and game constants
-│  └─ tests/            pytest (AI, API, engine, commands, image generation)
+│  │  ├─ schemas.py     Data types (Face / Character / Pencil / BattleState) and game constants
+│  │  └─ i18n.py        Message catalog for the back end (battle log, command `message`, HTTPException `detail`, normalize_pencil fallback values) per locale (`ja` / `en`)
+│  └─ tests/            pytest (AI, API, engine, commands, image generation, bug-fix specs)
 ├─ frontend/
 │  ├─ index.html        Structure of the screens (S-01 to S-05). Loads Three.js through an import map
 │  ├─ app.js            Screen transitions, API calls, battle progression, 3D pencil (pencilView)
-│  └─ styles.css        Global styles (dark + neon), battle screen styles
+│  ├─ battle-plan.js    Turn plan (`BattlePlan.planTurn`) and the skill result popup calculations (display model, placement, duration)
+│  ├─ session.js        Initial value and reset of the play state accumulated in one play session (`initialPlayState` / `resetPlayState`). Does not touch the DOM, network, or localStorage
+│  ├─ i18n.js           UI message catalog for Japanese and English, locale resolution, interpolation
+│  ├─ styles.css        Global styles (dark + neon), battle screen styles
+│  ├─ tests/            vitest (jsdom, fast-check)
+│  └─ package.json      For the front-end tests only. Not used to run the app
 ├─ .github/workflows/
 │  ├─ deploy.yml        Test → Lambda deployment → Amplify deployment (push to main and manual run)
 │  └─ aws-connect.yml   AWS connection check through OIDC
@@ -329,7 +335,9 @@ The front end's `api()` reads the JSON `detail` when `!res.ok` and throws it as 
 
 ## 13. Test Design
 
-Run: `cd backend && python -m pytest -q` (currently 25 tests). It does not connect to anything external (AWS).
+### 13.1 Back End
+
+Run: `cd backend && python -m pytest -q`. It does not connect to anything external (AWS). Some tests use `hypothesis` for property-based testing.
 
 | File | Target | Main points |
 |---|---|---|
@@ -338,8 +346,23 @@ Run: `cd backend && python -m pytest -q` (currently 25 tests). It does not conne
 | `tests/test_engine.py` | `engine.py` `pencil.py` | Boost is consumed by an attack, boost cap, handling of heal and miss, correction of out-of-range values, detection of missing faces, simultaneous application and draw, rejection of ended battles, a battle always ends |
 | `tests/test_commands.py` | Commands | Swap only once, swap does not advance the turn, surrender causes a loss |
 | `tests/test_image.py` | `image.py` and the image API | Returns an image on success, handling of content filter and API errors, 404 and 502, JPEG data URL |
+| `tests/test_bug_condition.py` | Spec `character-generation` | Bug condition exploration (monster generation fixed to humanoid, image cut off) |
+| `tests/test_preservation.py` | Spec `character-generation` | Existing generation and display behavior does not change with the fix |
+| `tests/test_prompt_revert.py` | Spec `character-generation` | The prompts match those before commit 9706b24, except for the additions of `character-theme-alignment-fix` |
+| `tests/test_prompt_preservation.py` | Spec `character-generation` | Behavior does not change when the prompt strings are reverted |
+| `tests/test_theme_alignment.py` | Spec `character-generation` | Bug condition exploration (the theme is not reflected in the character's name, description, image, and modification). Records the prompts by replacing `invoke` |
+| `tests/test_theme_preservation.py` | Spec `character-generation` | Behavior other than theme reflection does not change |
 
-There are no automated tests for the front end. Checks are done manually (operating it in a browser).
+### 13.2 Front End
+
+Run: `cd frontend && npm install && npm test` (vitest, jsdom, fast-check). `package.json` is only for the tests and is not used to run the app.
+
+| File | Target | Main points |
+|---|---|---|
+| `tests/pencil-mount-preservation.test.js` | `app.js` (with `i18n.js`, `battle-plan.js`, `session.js`, `index.html`) | Three.js is stubbed (it is delivered by CDN through the import map and is not in `node_modules`). Checks through the DOM that the pencil display on the battle screen and the other elements of the review screen are preserved |
+| `tests/helpers.js` | Test helpers | |
+
+Visual checks (rolling motion, effects, layout) are still done manually in a browser.
 
 ## 14. Front-End Details
 

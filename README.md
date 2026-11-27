@@ -112,15 +112,24 @@ Stability AI models go through AWS Marketplace, so a user with Marketplace permi
 
 | Spec | Content |
 |---|---|
-| `turn-based-battle-effects` | Effects for turn-based battles |
-| `battle-skill-result-popup` | Popup for move activation results |
-| `game-ui-english-localization` | Japanese and English support for the UI |
-| `english-generation-not-applied` | Fix for English generation not being applied |
-| `monster-generation-and-image-fit-fix` | Fix for monster generation and image fitting |
-| `revert-monster-image-prompt` | Revert of the image prompt |
-| `character-theme-alignment-fix` | Fix for the mismatch between character and theme |
+| `battle-presentation` | Battle screen presentation: turn display, effects, move result popup, layout
+| `ui-localization` | Japanese and English support for the UI, API messages, and AI generation
+| `character-generation` | Character generation, revision, image generation, and the confirm screen display
 
-<!-- TODO: Add hooks / steering / MCP if they were used -->
+`.kiro/steering/` holds steering files that give Kiro the project context in every session. They were written from this README and the documents in `docs/`.
+
+| Steering | Content |
+|---|---|
+| `product.md` | Product overview, game flow, game rules, and product principles (no AI in game progression, always validate AI output, playable when AI fails) |
+| `tech.md` | Tech stack, environment variables, commands, rules for calling Bedrock, coding conventions, security, and deployment |
+| `structure.md` | Directory structure, screens, APIs, DynamoDB keys, places to update together when making a change, and how specs are managed |
+
+`.kiro/hooks/` holds agent hooks that run automatically during a Kiro session.
+
+| Hook | Trigger | Content |
+|---|---|---|
+| `sync-docs-with-source` | When the agent finishes a turn (`Stop`) | If the turn changed source code in `backend/app/`, `frontend/`, or `.github/workflows/`, Kiro checks `git diff` and updates `docs/` and this README to match the implementation. Intentional differences from the basic design go to section 11 of `docs/detailed-design.md`. It does nothing when no source changed. `docs/input-prompt.md` is never edited. |
+| `run-tests-on-source-change` | When the agent finishes a turn (`Stop`) | If the turn changed files in `backend/` or `frontend/`, Kiro runs `python -m pytest -q` (back end) and/or `npm test` (front end) for the changed side. On failure it fixes the cause and reruns until the tests pass. It does not delete, skip, or loosen tests to make them pass, and it does nothing when no source changed. |
 
 ## Project Structure
 
@@ -128,6 +137,8 @@ Stability AI models go through AWS Marketplace, so a user with Marketplace permi
 Re-BATEN/
 ├── .github/workflows/  deploy.yml (test and deploy), aws-connect.yml (OIDC connection check)
 ├── .kiro/specs/        Kiro specs (requirements, design, tasks)
+├── .kiro/steering/     Kiro steering files (product, tech, structure)
+├── .kiro/hooks/        Kiro agent hooks (sync-docs-with-source, run-tests-on-source-change)
 ├── backend/
 │   ├── app/            FastAPI, AI integration, image generation, battle engine, storage, i18n
 │   ├── tests/          pytest
