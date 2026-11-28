@@ -19,7 +19,7 @@ Resurrection (reviving a childhood game)
 
 ## Demo
 
-- Live app: https://main.d34mg3yliypua2.amplifyapp.com/
+- Live app: https://main.dewsav6wh67rw.amplifyapp.com
 - Demo video (under 3 minutes, YouTube): <!-- TODO -->
 - Test account: not needed (there is no login)
 
