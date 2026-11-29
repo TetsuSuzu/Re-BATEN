@@ -20,7 +20,7 @@ Resurrection (reviving a childhood game)
 ## Demo
 
 - Live app: https://main.dewsav6wh67rw.amplifyapp.com
-- Demo video (under 3 minutes, YouTube): <!-- TODO -->
+- Demo video (under 3 minutes, YouTube): <https://youtu.be/KSdH0SdpNCg>
 - Test account: not needed (there is no login)
 
 ## Tech Stack
@@ -151,3 +151,6 @@ Re-BATEN/
 ## License
 
 MIT License. See [LICENSE](LICENSE).
+
+
+[demoVideoLink]: https://youtu.be/KSdH0SdpNCg
