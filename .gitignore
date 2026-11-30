@@ -34,17 +34,6 @@ cdk.out/
 *.tfvars
 *.tfvars.json
 
-# ---- Kiro: local/secret settings only. Do NOT ignore .kiro/ itself ----
-# (specs/, hooks/, steering/ must be committed per Kiroween rules)
-.kiro/settings/*.local.json
-.kiro/settings/mcp.local.json
-.kiro/**/*secret*
-.kiro/**/*credential*
-.kiro/**/*token*
-
-# ---- Local AI assistant settings ----
-.claude/settings.local.json
-CLAUDE.local.md
 
 # ---- Python ----
 __pycache__/
